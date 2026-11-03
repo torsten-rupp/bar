@@ -1,4 +1,4 @@
-2026-08-23 28
+2026-12-06 28
   * add option --cd-format-command, --dvd-format-command,
     --bd-format-command
   * add option --format
@@ -6,7 +6,7 @@
   * removed limited retries when writing CD/DVD/BD/device
   * fix add error correction command: use 97% of medium sectors
     for final image (bug #50)
-  * fix list archive entries/diretory entries
+  * fix list archive entries/directory entries
   * fix burn CD/DVD/BD with internal commands
   * fix clean-up index with invalid states (bug #48)
   * fix schedule job when day light saving changes (bug #49)
@@ -32,7 +32,7 @@
   * upgrade c-ares 1.34.9
   * upgrade curl 8.23.0
   * upgrade SQLite 3.54.1
-  * upgarde MariaDB client 3.4.9
+  * upgrade MariaDB client 3.4.9
   * upgrade PostgreSQL 18.6
   * upgrade Kerberos 1.22.2
   * upgrade SMB 2.6.3
@@ -47,7 +47,7 @@
   * fix ICU data (bug #33)
   * fix auto-purge if job size limit is exceeded (bug #35)
   * fix store begin time minute (bug #36)
-  * fix fixed check minute in continous active time range (bug #37)
+  * fix fixed check minute in continuous active time range (bug #37)
   * fix foreign key constrain error when creating/indexing image
     archive with multiple parts (bug #39)
   * fix concurrent access to CD/DVD/BD device (bug #43)
@@ -59,7 +59,7 @@
   * BARControl: date year selector until 2030 (bug #41)
 
 2025-12-06 27
-  * added option --commmand-timeout
+  * added option --command-timeout
   * fixed command timeout (bug #31)
   * added sd_notify() for systemd
   * support EXFAT file system
@@ -77,9 +77,9 @@
   * upgrade gpm 6.3.0
   * upgrade idn2 2.3.8
   * upgrade GNU TLS 3.8.10
-  * upgarde iconv 1.18
+  * upgrade iconv 1.18
   * upgrade OpenSSL 3.6.0
-  * upgarde ssh2 1.11.1
+  * upgrade ssh2 1.11.1
   * upgrade c-ares 1.34.5
   * upgrade curl 8.16.0
   * upgrade SQlite 3.50.4
@@ -87,7 +87,7 @@
   * upgrade PostgreSQL connector 18.0
   * upgrade Kerberos 1.22.1
   * upgrade SMB2 2.6.2
-  * upgarde util-linux 2.41.1
+  * upgrade util-linux 2.41.1
   * upgrade binutils 2.45
   * upgrade PAR2 1.0.0
   * dropped support for AlmaLinux 8.10
@@ -128,7 +128,7 @@
 
 2024-11-01 25a
   * fixed key constrain failed on database import (bug #16)
-  * fixed estimated rest tmie for database import (bug #17)
+  * fixed estimated rest time for database import (bug #17)
   * fixed delete storages on (sftp-) server (bug #21)
   * BARControl: fixed exception if server return an invalid
     size value (bug #15)
@@ -224,7 +224,7 @@
     version
   * fixed possible infinite loop in continuous backup
   * fixed long SQLite database lock when deleting storage
-  * fixed find storges in database: use database index
+  * fixed find storages in database: use database index
   * fixed remove indices by error state
   * fixed move storages to new location with PostgreSQL:
     avoid concurrent/long running database operations
@@ -233,7 +233,7 @@
   * added option --webdav-port
   * fixed WebDAV chunked download
   * fixed WebDAVS
-  * fixed possible infinte loop when delete expired entities
+  * fixed possible infinite loop when delete expired entities
   * fixed store restore tree/table column width
   * fixed store restore pane sizes
   * fixed schedule date/time with day light saving: avoid
@@ -250,7 +250,7 @@
     pattern
   * BARControl: fixed sort file tree items by type/size/
     date+time
-  * BARControl: fixed display of included/execluded entries
+  * BARControl: fixed display of included/excluded entries
     via pattern
   * BARControl: fixed error handling when slave is in
     disconnected state
@@ -331,7 +331,7 @@
   * fixed rename entry on restore: use file name instead
     of path
   * fixed --transform: glob,regex,extended pattern types
-  * fixed missing source parallel.c in source pckage,
+  * fixed missing source parallel.c in source package,
     fixed linkage
   * fixed restart aborted job on slave (MACBAR-102)
   * fixed write change job data
@@ -344,7 +344,7 @@
   * fixed log message 'no server password set'
   * fixed TLS connections: reading certificates
   * fixed TLS connection certificates verification: send
-    certificate chain, verify certifcates
+    certificate chain, verify certificates
   * added slave-tls-mode, slave-host-force-tls is now
     deprecated
   * fixed auto-index: add move-to paths for search
@@ -402,7 +402,7 @@
   * upgrade pcre 8.44
   * upgrade SQLite 3.38
   * upgrade binutils 2.35
-  * fixed reading cryption keys via config file
+  * fixed reading encryption keys via config file
   * fixed CD/DVD/BD blank command: use
     "dvd+rw-format -force" to create medium in
     restricted overwrite mode
@@ -416,7 +416,7 @@
   * fixed pattern type for archive names
   * fixed purge entities
   * fixed clean orphaned. Note: run bar-index
-    --clean-oprhaned once.
+    --clean-orphaned once.
   * improved tests
   * removed support for EPM (not needed anymore)
   * BARControl: added create directory/delete file in
@@ -435,7 +435,7 @@
   * BARControl: fixed show and hide tooltips
 
 2022-01-15 0.21l
-  * backport option --transform
+  * back port option --transform
   * fixed missing unmount in non-server mode
   * fixed add schedule when GUI run with a different
     locale
@@ -444,9 +444,9 @@
   * stopped supporting CentOS 32bit
 
 2021-08-28 0.21k
-  * backport added archive file mode 'rename': rename
+  * back port added archive file mode 'rename': rename
     destination archive if exists
-  * BARControl: fixed infinte loop when reading
+  * BARControl: fixed infinite loop when reading
     settings (server name history)
 
 2021-06-27 0.21j
@@ -489,7 +489,7 @@
   * fixed not starting BAR if SSL certificate is
     expired
   * fixed possible hanging network connections
-    which caused impossiblity to connect to server
+    which caused impossibility to connect to server
     anymore
   * fixed wrong shutdown network connections
   * fixed clean index database
@@ -499,7 +499,7 @@
 
 2020-09-27 0.21f
   * fixed auto-index of new archives
-  * BARControl: synchonous update of job data
+  * BARControl: synchronous update of job data
 
 2020-08-28 0.21e
   * fixed database constraint-error when storing
@@ -511,7 +511,7 @@
   * fixed delete partial created entity on error
 
 2020-08-11 0.21c
-  * added configuration mainetance time windows
+  * added configuration maintenance time windows
   * fixed duplicate special entries in archive
   * fixed purge entity, storages
   * fixed data aggregation in index database
@@ -548,7 +548,7 @@
     --index-database-entities-list,
     --index-database-storages-list
   * BARControl: improved assign-to context menu
-  * BRRControl: fixed create date/time shown info info
+  * BARControl: fixed create date/time shown info info
   * BARControl: added option --maintenance
 
 2020-04-29 0.21b
@@ -569,13 +569,13 @@
     comment
   * added signature chunk with public-key signature SHA512
     (see options --generate-signature-keys,
-    --signature-prive-key, --signature-public-key,
+    --signature-privet-key, --signature-public-key,
     --no-signatures, --skip-verify-signatures)
   * added meta info chunk: store user name, host name,
     job UUID, schedule UUID, type, created date/time,
     comment into archives
-  * hardend encryption: added salt to crypt
-  * hardend encryption: use key derivation function
+  * hardened encryption: added salt to crypt
+  * hardened encryption: use key derivation function
   * store only hash of server password in configuration file
   * support immutable, append-only file attributes
   * added Zstandard compression
@@ -612,13 +612,13 @@
   * fixed parsing passwords in SSH/SFTP/WebDav specifiers
   * fixed checking if archive exists
   * support SSH password authorization
-  * create common source diretory to avoid name clashes
+  * create common source directory to avoid name clashes
   * archive name date/time: schedule date/time
   * fixed error error message and exit code when no matching
     storage archives are found
   * moved index clean-up functions to delete orphaned entries,
     duplicate entries into bar-sqlite3
-  * CD/DVD/BD: use dvdisaster RS03 encodiung with multiple
+  * CD/DVD/BD: use dvdisaster RS03 encoding with multiple
     threads (Note: change or delete settings in bar.cfg to get
     new default commands!)
   * continuous is now an optional feature
@@ -700,7 +700,7 @@
   * BARControl: change coloring of entities/storages
   * BARControl: save show flags into barcontrol.cfg
   * BARControl: fixed view cloned schedule
-  * BARControl: additional valdiation check for schedule
+  * BARControl: additional validation check for schedule
   * BARControl: fixed busy dialog layout
   * BARControl: fixed crypt password dialog
 
@@ -773,7 +773,7 @@
   * TLS port is now optional: if possible as SSL protected
     connection is establed via the standard plain port
   * added option --archive-file-mode: stop, append or
-    override; removed configurationm option
+    override; removed configuration option
     overwrite-archive-files (deprecated)
   * delete empty directories when purge old storage files
   * BARControl: file requester with remote file list
@@ -897,20 +897,20 @@
   * improved error message when ssh login fail
   * fixed possible dead-lock in server when file
     .nobackup cannot be created
-  * improved error message when SSL authentification
+  * improved error message when SSL authetification
     fail
   * fixed compiling ring buffer when no backtrace()
     function is available
   * removed wrong assert in server.c
   * fixed compiling without ulong
-  * fixed unintialized data with unknown job UUIDs
-  * fixed unintialized data in database access
+  * fixed uninitialized data with unknown job UUIDs
+  * fixed uninitialized data in database access
   * BARControl: fixed number format exception when BAR
     and BARControl use different locales
   * fixed memory corruption when stringmaps are
     enlarged
   * fixed error message for wrong double config values
-  * fixed exitcode list archives
+  * fixed exit code list archives
   * fixed possible deadlock in server when started as
     a daemon
   * fixed possible crash when index database could not
