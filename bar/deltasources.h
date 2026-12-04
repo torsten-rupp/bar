@@ -37,7 +37,7 @@
 typedef struct
 {
 // NYI: is there a list of names required?
-  ConstString name;             // source name
+  String      name;             // source name
   FileHandle  tmpFileHandle;    // temporary file handle
   uint64      baseOffset;       // block read base offset in source
 } DeltaSourceHandle;

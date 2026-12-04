@@ -801,7 +801,7 @@ Errors DeltaSource_openEntry(DeltaSourceHandle *deltaSourceHandle,
   assert(jobOptions != NULL);
 
   // init variables
-  deltaSourceHandle->name        = NULL;
+  deltaSourceHandle->name        = String_new();
   deltaSourceHandle->baseOffset  = 0LL;
   StorageSpecifier storageSpecifier;
   Storage_initSpecifier(&storageSpecifier);
@@ -860,7 +860,7 @@ Errors DeltaSource_openEntry(DeltaSourceHandle *deltaSourceHandle,
 
           // use local file as source
           deltaSourceInfo->filePath = deltaSourceNode->storageName;
-          deltaSourceHandle->name   = String_duplicate(storageSpecifier.archiveName);
+          String_set(deltaSourceHandle->name,storageSpecifier.archiveName);
         }
       }
     }
@@ -919,7 +919,7 @@ Errors DeltaSource_openEntry(DeltaSourceHandle *deltaSourceHandle,
               {
                 // use archive entry as delta source
                 deltaSourceInfo->filePath = deltaSourceInfo->tmpFilePath;
-                deltaSourceHandle->name   = String_duplicate(deltaSourceNode->storageName);
+                String_set(deltaSourceHandle->name,deltaSourceNode->storageName);
               }
             }
           }
@@ -927,7 +927,7 @@ Errors DeltaSource_openEntry(DeltaSourceHandle *deltaSourceHandle,
         else
         {
           // use archive entry as delta source
-          deltaSourceHandle->name = String_duplicate(deltaSourceNode->storageName);
+          String_set(deltaSourceHandle->name,deltaSourceNode->storageName);
         }
       }
     }
@@ -993,7 +993,7 @@ Errors DeltaSource_openEntry(DeltaSourceHandle *deltaSourceHandle,
                 {
                   // use archive entry as delta source
                   deltaSourceInfo->filePath = deltaSourceInfo->tmpFilePath;
-                  deltaSourceHandle->name   = String_duplicate(deltaSourceNode->storageName);
+                  String_set(deltaSourceHandle->name,deltaSourceNode->storageName);
                 }
               }
 
@@ -1005,7 +1005,7 @@ Errors DeltaSource_openEntry(DeltaSourceHandle *deltaSourceHandle,
         else
         {
           // use archive entry as delta source
-          deltaSourceHandle->name = String_duplicate(deltaSourceNode->storageName);
+          String_set(deltaSourceHandle->name,deltaSourceNode->storageName);
         }
       }
     }
@@ -1057,7 +1057,7 @@ Errors DeltaSource_openEntry(DeltaSourceHandle *deltaSourceHandle,
               {
                 // use orginal archive as delta source
                 deltaSourceInfo->filePath = deltaSourceInfo->tmpFilePath;
-                deltaSourceHandle->name   = String_duplicate(storageSpecifier.archiveName);
+                String_set(deltaSourceHandle->name,storageSpecifier.archiveName);
               }
             }
           }
@@ -1065,7 +1065,7 @@ Errors DeltaSource_openEntry(DeltaSourceHandle *deltaSourceHandle,
         else
         {
           // use original archive as delta source
-          deltaSourceHandle->name = String_duplicate(storageSpecifier.archiveName);
+          String_set(deltaSourceHandle->name,storageSpecifier.archiveName);
         }
       }
     }
@@ -1119,8 +1119,8 @@ Errors DeltaSource_openEntry(DeltaSourceHandle *deltaSourceHandle,
             if (error == ERROR_NONE)
             {
               // use archive entry as delta source
-              deltaSourceHandle->name   = String_duplicate(sourceStorageName);
               deltaSourceInfo->filePath = deltaSourceInfo->tmpFilePath;
+              String_set(deltaSourceHandle->name,sourceStorageName);
             }
 
             // delete local copy of storage file
@@ -1145,6 +1145,10 @@ Errors DeltaSource_openEntry(DeltaSourceHandle *deltaSourceHandle,
     }
   }
   assert(error != ERROR_UNKNOWN);
+  if (error != ERROR_NONE)
+  {
+    String_delete(deltaSourceHandle->name);
+  }
 
   // free resources
   Storage_doneSpecifier(&localStorageSpecifier);
