@@ -2666,7 +2666,10 @@ LOCAL Errors createISOImage(StorageInfo *storageInfo,
             off_t  writtenBytes = 0;
             do
             {
-              readBytes = isoSourceHandle.burnSource->read_xt(isoSourceHandle.burnSource,buffer,BLOCK_COUNT*ISO_SECTOR_SIZE);
+              int n = (int)MIN((off_t)(BLOCK_COUNT*ISO_SECTOR_SIZE),size-writtenBytes);
+              readBytes = (n > 0)
+                          ? isoSourceHandle.burnSource->read_xt(isoSourceHandle.burnSource,buffer,n)
+                          : 0;
               if (readBytes > 0)
               {
                 error = File_write(&fileHandle,buffer,(ulong)readBytes);
@@ -2703,6 +2706,15 @@ LOCAL Errors createISOImage(StorageInfo *storageInfo,
             while (   (error == ERROR_NONE)
                    && (readBytes > 0)
                   );
+             if ((error == ERROR_NONE) && (writtenBytes < size))
+              {
+                error = ERRORX_(WRITE_FILE,
+                                0,
+                                "image truncated: %"PRIu64" of %"PRIu64" bytes",
+                                (uint64)writtenBytes,
+                                (uint64)size
+                               );
+              }
             Misc_doneTimeout(&progressInfoTimeout);
 
             switch (globalOptions.runMode)
@@ -3352,10 +3364,15 @@ LOCAL Errors writeDirectory(StorageInfo *storageInfo, uint64 writeableDiscSector
                 HALT_INSUFFICIENT_MEMORY();
               }
 
-              int readBytes;
+              off_t size         = isoSourceHandle.burnSource->get_size(isoSourceHandle.burnSource);
+              off_t writtenBytes = 0;
+              int   readBytes;
               do
               {
-                readBytes = isoSourceHandle.burnSource->read_xt(isoSourceHandle.burnSource,buffer,BLOCK_COUNT*ISO_SECTOR_SIZE);
+                int n = (int)MIN((off_t)(BLOCK_COUNT*ISO_SECTOR_SIZE),size-writtenBytes);
+                readBytes = (n > 0)
+                              ? isoSourceHandle.burnSource->read_xt(isoSourceHandle.burnSource,buffer,n)
+                              : 0;
                 if (readBytes > 0)
                 {
                   error = File_write(&fileHandle,buffer,(ulong)readBytes);
@@ -3368,6 +3385,15 @@ LOCAL Errors writeDirectory(StorageInfo *storageInfo, uint64 writeableDiscSector
               while (   (error == ERROR_NONE)
                      && (readBytes > 0)
                     );
+              if ((error == ERROR_NONE) && (writtenBytes < size))
+              {
+                error = ERRORX_(WRITE_FILE,
+                                0,
+                                "image truncated: %"PRIu64" of %"PRIu64" bytes",
+                                (uint64)writtenBytes,
+                                (uint64)size
+                               );
+              }
 
               free(buffer);
 
