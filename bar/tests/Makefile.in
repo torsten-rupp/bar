@@ -5926,7 +5926,7 @@ tests_optical_operations: \
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -d cd://$(BAR_FILE).bar --cd-device=$(BAR_STORAGE)/$(BAR_FILE).iso $(LOG))
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -d cd://$(BAR_STORAGE)/$(BAR_FILE).iso:$(BAR_FILE).bar $(LOG))
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -L cd://$(BAR_FILE).bar --cd-device=$(BAR_STORAGE)/$(BAR_FILE).iso $(LOG))
-	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -L cd://$(BAR_STORAGE)/$(BAR_FILE).iso: $(LOG))
+	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -L cd://$(BAR_STORAGE)/$(BAR_FILE).iso:$(BAR_FILE).bar $(LOG))
 	@# test dvd
 	@$(call functionCleanTestFiles)
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) DEBUG_EMULATE_BLOCK_DEVICE=$(BAR_STORAGE)/$(BAR_FILE).iso $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -c dvd:///$(BAR_FILE).bar $(TEST_FILES) $(if $(BAR_OPTIONS),$(BAR_OPTIONS),--compress-algorithm=none --crypt-algorithm=none) --always-create-image --dvd-device=$(BAR_STORAGE)/$(BAR_FILE).iso --dvd-write-image-command="" --blank --dvd-load-volume-command="" --dvd-unload-volume-command="" --dvd-request-volume-command=true --wait-first-volume $(LOG))
@@ -5935,7 +5935,7 @@ tests_optical_operations: \
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -d dvd://$(BAR_FILE).bar --dvd-device=$(BAR_STORAGE)/$(BAR_FILE).iso $(LOG))
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -d dvd://$(BAR_STORAGE)/$(BAR_FILE).iso:$(BAR_FILE).bar $(LOG))
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -L dvd://$(BAR_FILE).bar --dvd-device=$(BAR_STORAGE)/$(BAR_FILE).iso $(LOG))
-	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -L dvd://$(BAR_STORAGE)/$(BAR_FILE).iso: $(LOG))
+	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -L dvd://$(BAR_STORAGE)/$(BAR_FILE).iso:$(BAR_FILE).bar $(LOG))
 	@# test bd
 	@$(call functionCleanTestFiles)
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) DEBUG_EMULATE_BLOCK_DEVICE=$(BAR_STORAGE)/$(BAR_FILE).iso $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -c bd:///$(BAR_FILE).bar $(TEST_FILES) $(if $(BAR_OPTIONS),$(BAR_OPTIONS),--compress-algorithm=none --crypt-algorithm=none) --always-create-image --bd-device=$(BAR_STORAGE)/$(BAR_FILE).iso --bd-write-image-command="" --blank --bd-load-volume-command="" --bd-unload-volume-command="" --bd-request-volume-command=true --wait-first-volume $(LOG))
@@ -5944,7 +5944,7 @@ tests_optical_operations: \
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -d bd://$(BAR_FILE).bar --bd-device=$(BAR_STORAGE)/$(BAR_FILE).iso $(LOG))
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -d bd://$(BAR_STORAGE)/$(BAR_FILE).iso:$(BAR_FILE).bar $(LOG))
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -L bd://$(BAR_FILE).bar --bd-device=$(BAR_STORAGE)/$(BAR_FILE).iso $(LOG))
-	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -L bd://$(BAR_STORAGE)/$(BAR_FILE).iso: $(LOG))
+	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -L bd://$(BAR_STORAGE)/$(BAR_FILE).iso:$(BAR_FILE).bar $(LOG))
 	@#
 	@# test cd with external commands
 	@$(call functionCleanTestFiles)
@@ -5954,7 +5954,7 @@ tests_optical_operations: \
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -d cd://$(BAR_FILE).bar --cd-device=$(BAR_STORAGE)/$(BAR_FILE).iso $(LOG))
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -d cd://$(BAR_STORAGE)/$(BAR_FILE).iso:$(BAR_FILE).bar $(LOG))
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -L cd://$(BAR_FILE).bar --cd-device=$(BAR_STORAGE)/$(BAR_FILE).iso $(LOG))
-	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -L cd://$(BAR_STORAGE)/$(BAR_FILE).iso: $(LOG))
+	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -L cd://$(BAR_STORAGE)/$(BAR_FILE).iso:$(BAR_FILE).bar $(LOG))
 	@# test dvd with external commands
 	@$(call functionCleanTestFiles)
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) DEBUG_EMULATE_BLOCK_DEVICE=$(BAR_STORAGE)/$(BAR_FILE).iso $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -c dvd:///$(BAR_FILE).bar $(TEST_FILES) $(if $(BAR_OPTIONS),$(BAR_OPTIONS),--compress-algorithm=none --crypt-algorithm=none) --always-create-image --dvd-device=$(BAR_STORAGE)/$(BAR_FILE).iso --dvd-write-image-command="$(INSTALL) -D %image %device" --blank --dvd-load-volume-command=true --dvd-unload-volume-command=true --dvd-request-volume-command=true --wait-first-volume $(LOG))
@@ -5963,7 +5963,7 @@ tests_optical_operations: \
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -d dvd://$(BAR_FILE).bar --dvd-device=$(BAR_STORAGE)/$(BAR_FILE).iso $(LOG))
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -d dvd://$(BAR_STORAGE)/$(BAR_FILE).iso:$(BAR_FILE).bar $(LOG))
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -L dvd://$(BAR_FILE).bar --dvd-device=$(BAR_STORAGE)/$(BAR_FILE).iso $(LOG))
-	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -L dvd://$(BAR_STORAGE)/$(BAR_FILE).iso: $(LOG))
+	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -L dvd://$(BAR_STORAGE)/$(BAR_FILE).iso:$(BAR_FILE).bar $(LOG))
 	@# test bd with external commands
 	@$(call functionCleanTestFiles)
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) DEBUG_EMULATE_BLOCK_DEVICE=$(BAR_STORAGE)/$(BAR_FILE).iso $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -c bd:///$(BAR_FILE).bar $(TEST_FILES) $(if $(BAR_OPTIONS),$(BAR_OPTIONS),--compress-algorithm=none --crypt-algorithm=none) --always-create-image --bd-device=$(BAR_STORAGE)/$(BAR_FILE).iso --bd-write-image-command="$(INSTALL) -D %image %device" --blank --bd-load-volume-command=true --bd-unload-volume-command=true --bd-request-volume-command=true --wait-first-volume $(LOG))
@@ -5972,7 +5972,7 @@ tests_optical_operations: \
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -d bd://$(BAR_FILE).bar --bd-device=$(BAR_STORAGE)/$(BAR_FILE).iso $(LOG))
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -d bd://$(BAR_STORAGE)/$(BAR_FILE).iso:$(BAR_FILE).bar $(LOG))
 	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -L bd://$(BAR_FILE).bar --bd-device=$(BAR_STORAGE)/$(BAR_FILE).iso $(LOG))
-	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -L bd://$(BAR_STORAGE)/$(BAR_FILE).iso: $(LOG))
+	($(CD) $(UP_DIR); $(MEMORY_LIMIT_NORMAL); $(TEST_ENVIRONMENT) $(TEST_TIMEOUT) $(TEST_BAR_PREFIX) $(call functionExec,$(TEST_BAR)) -C $(SUB_DIR) -L bd://$(BAR_STORAGE)/$(BAR_FILE).iso:$(BAR_FILE).bar $(LOG))
 	@#
 	@# test cd error correction codes
 	@$(call functionCleanTestFiles)
