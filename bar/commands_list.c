@@ -3707,6 +3707,12 @@ NULL, // masterSocketHandle
         Storage_closeDirectoryList(&storageDirectoryListHandle);
       }
     }
+    else
+    {
+      FileInfo fileInfo;
+      error = Storage_getFileInfo(&fileInfo,&storageInfo,NULL);
+      UNUSED_VARIABLE(fileInfo);
+    }
     if (error != ERROR_NONE)
     {
       printError(_("cannot read storage '%s' (error: %s)!"),

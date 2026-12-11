@@ -1418,7 +1418,7 @@ bool File_existsCString(const char *fileName);
 * Purpose: check if file
 * Input  : fileName - file name
 * Output : -
-* Return : TRUE if file, FALSE otherweise
+* Return : TRUE iff file
 * Notes  : -
 \***********************************************************************/
 
@@ -1430,7 +1430,7 @@ bool File_isFileCString(const char *fileName);
 * Purpose: check if symbolic link or hard link
 * Input  : fileName - file name
 * Output : -
-* Return : TRUE if symbolic link or hard link, FALSE otherweise
+* Return : TRUE iff symbolic link or hard link
 * Notes  : -
 \***********************************************************************/
 
@@ -1454,7 +1454,7 @@ bool File_isSymbolicLinkCString(const char *fileName);
 * Purpose: check if hard link
 * Input  : fileName - file name
 * Output : -
-* Return : TRUE if hard link, FALSE otherweise
+* Return : TRUE iff hard link
 * Notes  : -
 \***********************************************************************/
 
@@ -1466,7 +1466,7 @@ bool File_isHardLinkCString(const char *fileName);
 * Purpose: check if directory
 * Input  : fileName - file name
 * Output : -
-* Return : TRUE if directory, FALSE otherweise
+* Return : TRUE iff directory
 * Notes  : -
 \***********************************************************************/
 
@@ -1478,7 +1478,7 @@ bool File_isDirectoryCString(const char *fileName);
 * Purpose: check if character device
 * Input  : fileName - file name
 * Output : -
-* Return : TRUE if device, FALSE otherweise
+* Return : TRUE iff character device
 * Notes  : -
 \***********************************************************************/
 
@@ -1490,7 +1490,7 @@ bool File_isCharacterDeviceCString(const char *fileName);
 * Purpose: check if block device
 * Input  : fileName - file name
 * Output : -
-* Return : TRUE if device, FALSE otherweise
+* Return : TRUE iff block device
 * Notes  : -
 \***********************************************************************/
 
@@ -1502,8 +1502,7 @@ bool File_isBlockDeviceCString(const char *fileName);
 * Purpose: check if file exists and is readable
 * Input  : fileName - file name
 * Output : -
-* Return : TRUE if file/directory exists and is readable, FALSE
-*          otherweise
+* Return : TRUE iff file/directory exists and is readable
 * Notes  : -
 \***********************************************************************/
 

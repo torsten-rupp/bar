@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 10:16+0100\n"
+"POT-Creation-Date: 2026-12-13 14:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1076,7 +1076,7 @@ msgstr ""
 msgid "process data failed"
 msgstr ""
 
-#: src/BARException.java:358 src/BARException.java:774
+#: src/BARException.java:358 src/BARException.java:778
 msgid "invalid encoding"
 msgstr ""
 
@@ -1148,923 +1148,923 @@ msgstr ""
 msgid "invalid response from remote"
 msgstr ""
 
-#: src/BARException.java:438
+#: src/BARException.java:442
 msgid "bad request"
 msgstr ""
 
-#: src/BARException.java:441
+#: src/BARException.java:445
 msgid "initialize (TLS/SSL) failed"
 msgstr ""
 
-#: src/BARException.java:444
+#: src/BARException.java:448
 msgid "no (TLS/SSL) certificate authority file"
 msgstr ""
 
-#: src/BARException.java:447
+#: src/BARException.java:451
 msgid "no (TLS/SSL) certificate file"
 msgstr ""
 
-#: src/BARException.java:450
+#: src/BARException.java:454
 msgid "no (TLS/SSL) key file"
 msgstr ""
 
-#: src/BARException.java:453
+#: src/BARException.java:457
 msgid "invalid (TLS/SSL) certificate authority"
 msgstr ""
 
-#: src/BARException.java:456
+#: src/BARException.java:460
 msgid "invalid (TLS/SSL) certificate"
 msgstr ""
 
-#: src/BARException.java:459
+#: src/BARException.java:463
 msgid "read (TLS/SSL) certificate fail"
 msgstr ""
 
-#: src/BARException.java:462
+#: src/BARException.java:466
 msgid "corrupt (TLS/SSL) certificate"
 msgstr ""
 
-#: src/BARException.java:465
+#: src/BARException.java:469
 msgid "TLS (SSL) certificate expired"
 msgstr ""
 
-#: src/BARException.java:472
+#: src/BARException.java:476
 msgid "TLS (SSL) certificate is still not active"
 msgstr ""
 
-#: src/BARException.java:479
+#: src/BARException.java:483
 msgid "TLS (SSL) handshake failedure"
 msgstr ""
 
-#: src/BARException.java:486
+#: src/BARException.java:490
 msgid "invalid SSH specifier"
 msgstr ""
 
-#: src/BARException.java:489
+#: src/BARException.java:493
 msgid "no SSH public key"
 msgstr ""
 
-#: src/BARException.java:492
+#: src/BARException.java:496
 msgid "no SSH private key"
 msgstr ""
 
-#: src/BARException.java:495
+#: src/BARException.java:499
 msgid "no SSH password given"
 msgstr ""
 
-#: src/BARException.java:499 src/BARException.java:507
-#: src/BARException.java:542 src/BARException.java:560
-#: src/BARException.java:647 src/BARException.java:1171
+#: src/BARException.java:503 src/BARException.java:511
+#: src/BARException.java:546 src/BARException.java:564
+#: src/BARException.java:651 src/BARException.java:1175
 #, java-format
 msgid "for ''{0}''"
 msgstr ""
 
-#: src/BARException.java:503
+#: src/BARException.java:507
 msgid "invalid SSH password"
 msgstr ""
 
-#: src/BARException.java:511
+#: src/BARException.java:515
 msgid "invalid SSH private key"
 msgstr ""
 
-#: src/BARException.java:518
+#: src/BARException.java:522
 msgid "initialize SSH session failed"
 msgstr ""
 
-#: src/BARException.java:521
+#: src/BARException.java:525
 msgid "SSH authentication failed"
 msgstr ""
 
-#: src/BARException.java:528
+#: src/BARException.java:532
 msgid "ssh protocol error"
 msgstr ""
 
-#: src/BARException.java:535
+#: src/BARException.java:539
 msgid "invalid SMB/CIFS specifier"
 msgstr ""
 
-#: src/BARException.java:538
+#: src/BARException.java:542
 msgid "no SMB/CIFS password given"
 msgstr ""
 
-#: src/BARException.java:546
+#: src/BARException.java:550
 msgid "initialize SMB/CIFS session failed"
 msgstr ""
 
-#: src/BARException.java:549
+#: src/BARException.java:553
 msgid "SMB/CIFS authentication failed"
 msgstr ""
 
-#: src/BARException.java:556
+#: src/BARException.java:560
 msgid "invalid SMB/CIFS password"
 msgstr ""
 
-#: src/BARException.java:564
+#: src/BARException.java:568
 msgid "SMB/CIFS protocol error"
 msgstr ""
 
-#: src/BARException.java:571
+#: src/BARException.java:575
 #, java-format
 msgid "job ''{0}'' already exists"
 msgstr ""
 
-#: src/BARException.java:574
+#: src/BARException.java:578
 #, java-format
 msgid "job ''{0}'' running"
 msgstr ""
 
-#: src/BARException.java:577
+#: src/BARException.java:581
 msgid "create job failed"
 msgstr ""
 
-#: src/BARException.java:584
+#: src/BARException.java:588
 msgid "delete job failed"
 msgstr ""
 
-#: src/BARException.java:591
+#: src/BARException.java:595
 msgid "rename job failed"
 msgstr ""
 
-#: src/BARException.java:598
+#: src/BARException.java:602
 msgid "initialize storage failed"
 msgstr ""
 
-#: src/BARException.java:605
+#: src/BARException.java:609
 msgid "no storage name given"
 msgstr ""
 
-#: src/BARException.java:608
+#: src/BARException.java:612
 msgid "invalid storage"
 msgstr ""
 
-#: src/BARException.java:611
+#: src/BARException.java:615
 msgid "invalid FTP specifier"
 msgstr ""
 
-#: src/BARException.java:614
+#: src/BARException.java:618
 msgid "initialize FTP session failed"
 msgstr ""
 
-#: src/BARException.java:621
+#: src/BARException.java:625
 msgid "no FTP password given"
 msgstr ""
 
-#: src/BARException.java:624
+#: src/BARException.java:628
 msgid "invalid FTP password"
 msgstr ""
 
-#: src/BARException.java:627
+#: src/BARException.java:631
 msgid "invalid FTP user/password"
 msgstr ""
 
-#: src/BARException.java:634
+#: src/BARException.java:638
 msgid "get FTP file size failed"
 msgstr ""
 
-#: src/BARException.java:637
+#: src/BARException.java:641
 msgid "invalid WebDAV specifier"
 msgstr ""
 
-#: src/BARException.java:640
+#: src/BARException.java:644
 msgid "initialize WebDAV session failed"
 msgstr ""
 
-#: src/BARException.java:643
+#: src/BARException.java:647
 msgid "no WebDAV password given"
 msgstr ""
 
-#: src/BARException.java:651
+#: src/BARException.java:655
 msgid "invalid WebDAV password"
 msgstr ""
 
-#: src/BARException.java:654
+#: src/BARException.java:658
 msgid "invalid WebDAV user/password"
 msgstr ""
 
-#: src/BARException.java:661
+#: src/BARException.java:665
 msgid "get WebDAV file size"
 msgstr ""
 
-#: src/BARException.java:667
+#: src/BARException.java:671
 msgid "failed"
 msgstr ""
 
-#: src/BARException.java:670
+#: src/BARException.java:674
 msgid "WebDAV upload failed"
 msgstr ""
 
-#: src/BARException.java:677
+#: src/BARException.java:681
 msgid "WebDAV download failed"
 msgstr ""
 
-#: src/BARException.java:684
+#: src/BARException.java:688
 msgid "WebDAV failed"
 msgstr ""
 
-#: src/BARException.java:691
+#: src/BARException.java:695
 msgid "initialize compress failed"
 msgstr ""
 
-#: src/BARException.java:698
+#: src/BARException.java:702
 msgid "initialize decompress failed"
 msgstr ""
 
-#: src/BARException.java:705
+#: src/BARException.java:709
 msgid "end of compressed file"
 msgstr ""
 
-#: src/BARException.java:708 src/BARException.java:1482
+#: src/BARException.java:712 src/BARException.java:1486
 msgid "delta source not found"
 msgstr ""
 
-#: src/BARException.java:715
+#: src/BARException.java:719
 msgid "invalid compress algorithm"
 msgstr ""
 
-#: src/BARException.java:718
+#: src/BARException.java:722
 msgid "unknown compress algorithm"
 msgstr ""
 
-#: src/BARException.java:721
+#: src/BARException.java:725
 msgid "compress algorithm not supported"
 msgstr ""
 
-#: src/BARException.java:724
+#: src/BARException.java:728
 msgid "compress failed"
 msgstr ""
 
-#: src/BARException.java:731
+#: src/BARException.java:735
 msgid "decompress failed"
 msgstr ""
 
-#: src/BARException.java:738
+#: src/BARException.java:742
 msgid "unsupported block length"
 msgstr ""
 
-#: src/BARException.java:741
+#: src/BARException.java:745
 msgid "initialize crypt failed"
 msgstr ""
 
-#: src/BARException.java:748
+#: src/BARException.java:752
 msgid "no crypt key for cipher"
 msgstr ""
 
-#: src/BARException.java:751
+#: src/BARException.java:755
 msgid "no password given for cipher"
 msgstr ""
 
-#: src/BARException.java:754
+#: src/BARException.java:758
 msgid "invalid decryption password"
 msgstr ""
 
-#: src/BARException.java:757
+#: src/BARException.java:761
 msgid "encryption passwords mismatch"
 msgstr ""
 
-#: src/BARException.java:760
+#: src/BARException.java:764
 msgid "initialize cipher failed"
 msgstr ""
 
-#: src/BARException.java:767
+#: src/BARException.java:771
 msgid "create public/private key failed"
 msgstr ""
 
-#: src/BARException.java:777
+#: src/BARException.java:781
 msgid "initialize key failed"
 msgstr ""
 
-#: src/BARException.java:784
+#: src/BARException.java:788
 msgid "public/private key not found"
 msgstr ""
 
-#: src/BARException.java:791
+#: src/BARException.java:795
 msgid "read public/private key failed"
 msgstr ""
 
-#: src/BARException.java:798
+#: src/BARException.java:802
 msgid "invalid key"
 msgstr ""
 
-#: src/BARException.java:805
+#: src/BARException.java:809
 msgid "corrupt key"
 msgstr ""
 
-#: src/BARException.java:812
+#: src/BARException.java:816
 msgid "invalid key length"
 msgstr ""
 
-#: src/BARException.java:815
+#: src/BARException.java:819
 msgid "invalid block length"
 msgstr ""
 
-#: src/BARException.java:818
+#: src/BARException.java:822
 msgid "invalid salt length"
 msgstr ""
 
-#: src/BARException.java:821
+#: src/BARException.java:825
 msgid "no public encryption key"
 msgstr ""
 
-#: src/BARException.java:824
+#: src/BARException.java:828
 msgid "no private encryption key"
 msgstr ""
 
-#: src/BARException.java:827
+#: src/BARException.java:831
 msgid "key is not a public encryption key"
 msgstr ""
 
-#: src/BARException.java:834
+#: src/BARException.java:838
 msgid "key is not a private encryption key"
 msgstr ""
 
-#: src/BARException.java:841
+#: src/BARException.java:845
 msgid "no public signature key"
 msgstr ""
 
-#: src/BARException.java:844
+#: src/BARException.java:848
 msgid "no private signature key"
 msgstr ""
 
-#: src/BARException.java:847
+#: src/BARException.java:851
 msgid "key is not a public signature key"
 msgstr ""
 
-#: src/BARException.java:854
+#: src/BARException.java:858
 msgid "key is not a private signature key"
 msgstr ""
 
-#: src/BARException.java:861
+#: src/BARException.java:865
 msgid "key encryption failed"
 msgstr ""
 
-#: src/BARException.java:868
+#: src/BARException.java:872
 msgid "key decryption failed"
 msgstr ""
 
-#: src/BARException.java:875
+#: src/BARException.java:879
 msgid "wrong private decryption key"
 msgstr ""
 
-#: src/BARException.java:878
+#: src/BARException.java:882
 msgid "invalid encryption algorithm"
 msgstr ""
 
-#: src/BARException.java:881
+#: src/BARException.java:885
 msgid "unknown encryption algorithm"
 msgstr ""
 
-#: src/BARException.java:884
+#: src/BARException.java:888
 msgid "encrypt failed"
 msgstr ""
 
-#: src/BARException.java:891
+#: src/BARException.java:895
 msgid "decrypt failed"
 msgstr ""
 
-#: src/BARException.java:898
+#: src/BARException.java:902
 msgid "initialize hash failed"
 msgstr ""
 
-#: src/BARException.java:901
+#: src/BARException.java:905
 msgid "invalid hash algorithm"
 msgstr ""
 
-#: src/BARException.java:904
+#: src/BARException.java:908
 msgid "unknown hash algorithm"
 msgstr ""
 
-#: src/BARException.java:907
+#: src/BARException.java:911
 msgid "initialize message authentication code failed"
 msgstr ""
 
-#: src/BARException.java:910
+#: src/BARException.java:914
 msgid "invalid message authentication code algorithm"
 msgstr ""
 
-#: src/BARException.java:913
+#: src/BARException.java:917
 msgid "unknown message authentication code algorithm"
 msgstr ""
 
-#: src/BARException.java:916
+#: src/BARException.java:920
 msgid "directory not found"
 msgstr ""
 
-#: src/BARException.java:923
+#: src/BARException.java:927
 msgid "no file name given"
 msgstr ""
 
-#: src/BARException.java:926
+#: src/BARException.java:930
 msgid "create file failed"
 msgstr ""
 
-#: src/BARException.java:939
+#: src/BARException.java:943
 msgid "open file failed"
 msgstr ""
 
-#: src/BARException.java:943
+#: src/BARException.java:947
 msgid "create directory failed"
 msgstr ""
 
-#: src/BARException.java:950
+#: src/BARException.java:954
 msgid "read file failed"
 msgstr ""
 
-#: src/BARException.java:957
+#: src/BARException.java:961
 msgid "end of file"
 msgstr ""
 
-#: src/BARException.java:964
+#: src/BARException.java:968
 msgid "write file failed"
 msgstr ""
 
-#: src/BARException.java:971
+#: src/BARException.java:975
 msgid "delete file failed"
 msgstr ""
 
-#: src/BARException.java:978
+#: src/BARException.java:982
 msgid "open directory"
 msgstr ""
 
-#: src/BARException.java:985
+#: src/BARException.java:989
 msgid "read directory failed"
 msgstr ""
 
-#: src/BARException.java:990
+#: src/BARException.java:994
 #, java-format
 msgid "file ''{0}'' already exists"
 msgstr ""
 
-#: src/BARException.java:994
+#: src/BARException.java:998
 msgid "file already exists"
 msgstr ""
 
-#: src/BARException.java:998
+#: src/BARException.java:1002
 msgid "file not found"
 msgstr ""
 
-#: src/BARException.java:1005
+#: src/BARException.java:1009
 msgid "access denied"
 msgstr ""
 
-#: src/BARException.java:1012
+#: src/BARException.java:1016
 msgid "not a directory"
 msgstr ""
 
-#: src/BARException.java:1019
+#: src/BARException.java:1023
 msgid "end of directory list"
 msgstr ""
 
-#: src/BARException.java:1022
+#: src/BARException.java:1026
 msgid "init file notify failed"
 msgstr ""
 
-#: src/BARException.java:1029
+#: src/BARException.java:1033
 msgid "insufficient file notify entries"
 msgstr ""
 
-#: src/BARException.java:1032
+#: src/BARException.java:1036
 msgid "i/o error"
 msgstr ""
 
-#: src/BARException.java:1039
+#: src/BARException.java:1043
 msgid "open CD/DVD/BD drive failed"
 msgstr ""
 
-#: src/BARException.java:1046
+#: src/BARException.java:1050
 msgid "No CD/DVD/BD disc found"
 msgstr ""
 
-#: src/BARException.java:1053
+#: src/BARException.java:1057
 msgid "open CD/DVD/BD failed"
 msgstr ""
 
-#: src/BARException.java:1060
+#: src/BARException.java:1064
 msgid "read CD/DVD/BD failed"
 msgstr ""
 
-#: src/BARException.java:1067
+#: src/BARException.java:1071
 msgid "write CD/DVD/BD failed"
 msgstr ""
 
-#: src/BARException.java:1074
+#: src/BARException.java:1078
 msgid "verify CD/DVD/BD content failed"
 msgstr ""
 
-#: src/BARException.java:1081
+#: src/BARException.java:1085
 msgid "open ISO 9660 image failed"
 msgstr ""
 
-#: src/BARException.java:1088
+#: src/BARException.java:1092
 msgid "create ISO 9660 image failed"
 msgstr ""
 
-#: src/BARException.java:1095
+#: src/BARException.java:1099
 msgid "no device name given"
 msgstr ""
 
-#: src/BARException.java:1098
+#: src/BARException.java:1102
 msgid "not a device"
 msgstr ""
 
-#: src/BARException.java:1101
+#: src/BARException.java:1105
 msgid "open device failed"
 msgstr ""
 
-#: src/BARException.java:1108
+#: src/BARException.java:1112
 msgid "invalid device block size"
 msgstr ""
 
-#: src/BARException.java:1111
+#: src/BARException.java:1115
 msgid "read device failed"
 msgstr ""
 
-#: src/BARException.java:1114
+#: src/BARException.java:1118
 msgid "write device failed"
 msgstr ""
 
-#: src/BARException.java:1117
+#: src/BARException.java:1121
 msgid "error parsing device list"
 msgstr ""
 
-#: src/BARException.java:1120
+#: src/BARException.java:1124
 msgid "device not found"
 msgstr ""
 
-#: src/BARException.java:1127
+#: src/BARException.java:1131
 msgid "mount failed"
 msgstr ""
 
-#: src/BARException.java:1134
+#: src/BARException.java:1138
 msgid "unmount failed"
 msgstr ""
 
-#: src/BARException.java:1141
+#: src/BARException.java:1145
 msgid "no archive file name given"
 msgstr ""
 
-#: src/BARException.java:1144
+#: src/BARException.java:1148
 msgid "not an archive file"
 msgstr ""
 
-#: src/BARException.java:1151
+#: src/BARException.java:1155
 msgid "archive not found"
 msgstr ""
 
-#: src/BARException.java:1158
+#: src/BARException.java:1162
 msgid "end of archive"
 msgstr ""
 
-#: src/BARException.java:1161
+#: src/BARException.java:1165
 msgid "no meta entry"
 msgstr ""
 
-#: src/BARException.java:1164
+#: src/BARException.java:1168
 msgid "no file entry"
 msgstr ""
 
-#: src/BARException.java:1167
+#: src/BARException.java:1171
 msgid "no file data entry"
 msgstr ""
 
-#: src/BARException.java:1175
+#: src/BARException.java:1179
 msgid "no directory entry"
 msgstr ""
 
-#: src/BARException.java:1178
+#: src/BARException.java:1182
 msgid "no link entry"
 msgstr ""
 
-#: src/BARException.java:1181
+#: src/BARException.java:1185
 msgid "no hard link entry"
 msgstr ""
 
-#: src/BARException.java:1184
+#: src/BARException.java:1188
 msgid "no special entry"
 msgstr ""
 
-#: src/BARException.java:1187
+#: src/BARException.java:1191
 msgid "no image entry"
 msgstr ""
 
-#: src/BARException.java:1190
+#: src/BARException.java:1194
 msgid "no image data entry"
 msgstr ""
 
-#: src/BARException.java:1193
+#: src/BARException.java:1197
 msgid "end of data"
 msgstr ""
 
-#: src/BARException.java:1196
+#: src/BARException.java:1200
 msgid "incomplete archive"
 msgstr ""
 
-#: src/BARException.java:1199
+#: src/BARException.java:1203
 msgid "insufficient split number digits in name"
 msgstr ""
 
-#: src/BARException.java:1203
+#: src/BARException.java:1207
 #, java-printf-format
 msgid "required at least %s digits"
 msgstr ""
 
-#: src/BARException.java:1208
+#: src/BARException.java:1212
 msgid "wrong CRC"
 msgstr ""
 
-#: src/BARException.java:1212
+#: src/BARException.java:1216
 msgid "at offset"
 msgstr ""
 
-#: src/BARException.java:1225
+#: src/BARException.java:1229
 msgid "entry is incomplete"
 msgstr ""
 
-#: src/BARException.java:1232
+#: src/BARException.java:1236
 msgid "wrong entry type"
 msgstr ""
 
-#: src/BARException.java:1239
+#: src/BARException.java:1243
 msgid "entries differ"
 msgstr ""
 
-#: src/BARException.java:1246
+#: src/BARException.java:1250
 msgid "corrupt data or invalid password"
 msgstr ""
 
-#: src/BARException.java:1253
+#: src/BARException.java:1257
 msgid "invalid chunk size"
 msgstr ""
 
-#: src/BARException.java:1256
+#: src/BARException.java:1260
 msgid "unknown chunk"
 msgstr ""
 
-#: src/BARException.java:1263
+#: src/BARException.java:1267
 msgid "invalid signature"
 msgstr ""
 
-#: src/BARException.java:1266
+#: src/BARException.java:1270
 msgid "invalid incremental file"
 msgstr ""
 
-#: src/BARException.java:1269
+#: src/BARException.java:1273
 msgid "wrong incremental file version"
 msgstr ""
 
-#: src/BARException.java:1272
+#: src/BARException.java:1276
 msgid "corrupt incremental file"
 msgstr ""
 
-#: src/BARException.java:1275
+#: src/BARException.java:1279
 msgid "invalid device specifier"
 msgstr ""
 
-#: src/BARException.java:1278
+#: src/BARException.java:1282
 msgid "load volume failed"
 msgstr ""
 
-#: src/BARException.java:1281
+#: src/BARException.java:1285
 msgid "parse command failed"
 msgstr ""
 
-#: src/BARException.java:1288
+#: src/BARException.java:1292
 msgid "expand command template failed"
 msgstr ""
 
-#: src/BARException.java:1291
+#: src/BARException.java:1295
 msgid "i/o redirect failed"
 msgstr ""
 
-#: src/BARException.java:1298
+#: src/BARException.java:1302
 msgid "execute external program failed"
 msgstr ""
 
-#: src/BARException.java:1305
+#: src/BARException.java:1309
 msgid "terminated external program"
 msgstr ""
 
-#: src/BARException.java:1312
+#: src/BARException.java:1316
 msgid "execute external program timeout"
 msgstr ""
 
-#: src/BARException.java:1319
+#: src/BARException.java:1323
 msgid "parsing data failed"
 msgstr ""
 
-#: src/BARException.java:1326
+#: src/BARException.java:1330
 msgid "parsing date failed"
 msgstr ""
 
-#: src/BARException.java:1333
+#: src/BARException.java:1337
 msgid "parsing time failed"
 msgstr ""
 
-#: src/BARException.java:1340
+#: src/BARException.java:1344
 msgid "parsing weekdays failed"
 msgstr ""
 
-#: src/BARException.java:1347
+#: src/BARException.java:1351
 msgid "parsing maintenance failed"
 msgstr ""
 
-#: src/BARException.java:1354
+#: src/BARException.java:1358
 msgid "parsing schedule failed"
 msgstr ""
 
-#: src/BARException.java:1361
+#: src/BARException.java:1365
 msgid "unknown command"
 msgstr ""
 
-#: src/BARException.java:1368
+#: src/BARException.java:1372
 msgid "expected parameter"
 msgstr ""
 
-#: src/BARException.java:1381
+#: src/BARException.java:1385
 msgid "unknown value"
 msgstr ""
 
-#: src/BARException.java:1385
+#: src/BARException.java:1389
 msgid "invalid value"
 msgstr ""
 
-#: src/BARException.java:1392
+#: src/BARException.java:1396
 msgid "deprecated or ignored value"
 msgstr ""
 
-#: src/BARException.java:1399
+#: src/BARException.java:1403
 msgid "authorization failed"
 msgstr ""
 
-#: src/BARException.java:1402
+#: src/BARException.java:1406
 msgid "job not found"
 msgstr ""
 
-#: src/BARException.java:1409
+#: src/BARException.java:1413
 msgid "schedule not found"
 msgstr ""
 
-#: src/BARException.java:1422
+#: src/BARException.java:1426
 msgid "persistence not found"
 msgstr ""
 
-#: src/BARException.java:1432
+#: src/BARException.java:1436
 msgid "maintenance not found"
 msgstr ""
 
-#: src/BARException.java:1442
+#: src/BARException.java:1446
 msgid "server not found"
 msgstr ""
 
-#: src/BARException.java:1452
+#: src/BARException.java:1456
 msgid "entry not found"
 msgstr ""
 
-#: src/BARException.java:1462
+#: src/BARException.java:1466
 msgid "pattern not found"
 msgstr ""
 
-#: src/BARException.java:1472
+#: src/BARException.java:1476
 msgid "mount not found"
 msgstr ""
 
-#: src/BARException.java:1486
+#: src/BARException.java:1490
 msgid "database"
 msgstr ""
 
-#: src/BARException.java:1493
+#: src/BARException.java:1497
 msgid "invalid database URI"
 msgstr ""
 
-#: src/BARException.java:1500
+#: src/BARException.java:1504
 msgid "database type not supported"
 msgstr ""
 
-#: src/BARException.java:1503
+#: src/BARException.java:1507
 msgid "database already exists"
 msgstr ""
 
-#: src/BARException.java:1506
+#: src/BARException.java:1510
 msgid "database not found"
 msgstr ""
 
-#: src/BARException.java:1509
+#: src/BARException.java:1513
 msgid "connect to database failed"
 msgstr ""
 
-#: src/BARException.java:1512
+#: src/BARException.java:1516
 msgid "database connection lost"
 msgstr ""
 
-#: src/BARException.java:1515
+#: src/BARException.java:1519
 msgid "database authorization failed"
 msgstr ""
 
-#: src/BARException.java:1518
+#: src/BARException.java:1522
 msgid "insufficient database version"
 msgstr ""
 
-#: src/BARException.java:1527
+#: src/BARException.java:1531
 #, java-printf-format
 msgid "unknown version %s of index"
 msgstr ""
 
-#: src/BARException.java:1531
+#: src/BARException.java:1535
 msgid "unknown version of index"
 msgstr ""
 
-#: src/BARException.java:1535
+#: src/BARException.java:1539
 msgid "missing table"
 msgstr ""
 
-#: src/BARException.java:1542
+#: src/BARException.java:1546
 msgid "missing column"
 msgstr ""
 
-#: src/BARException.java:1549
+#: src/BARException.java:1553
 msgid "obsolete table"
 msgstr ""
 
-#: src/BARException.java:1556
+#: src/BARException.java:1560
 msgid "obsolete column"
 msgstr ""
 
-#: src/BARException.java:1563
+#: src/BARException.java:1567
 msgid "database bind failed"
 msgstr ""
 
-#: src/BARException.java:1570
+#: src/BARException.java:1574
 msgid "type mismatch"
 msgstr ""
 
-#: src/BARException.java:1577
+#: src/BARException.java:1581
 msgid "error creating index"
 msgstr ""
 
-#: src/BARException.java:1580
+#: src/BARException.java:1584
 msgid "index not found"
 msgstr ""
 
-#: src/BARException.java:1583
+#: src/BARException.java:1587
 msgid "index still not initialized"
 msgstr ""
 
-#: src/BARException.java:1586
+#: src/BARException.java:1590
 msgid "invalid index"
 msgstr ""
 
-#: src/BARException.java:1593
+#: src/BARException.java:1597
 msgid "parse index id failed"
 msgstr ""
 
-#: src/BARException.java:1600
+#: src/BARException.java:1604
 msgid "database is locked"
 msgstr ""
 
-#: src/BARException.java:1607
+#: src/BARException.java:1611
 msgid "database busy"
 msgstr ""
 
-#: src/BARException.java:1610
+#: src/BARException.java:1614
 msgid "database operation interrupted"
 msgstr ""
 
-#: src/BARException.java:1613
+#: src/BARException.java:1617
 msgid "timeout accessing index"
 msgstr ""
 
-#: src/BARException.java:1620
+#: src/BARException.java:1624
 msgid "database entry not found"
 msgstr ""
 
-#: src/BARException.java:1623
+#: src/BARException.java:1627
 msgid "master disconnected"
 msgstr ""
 
-#: src/BARException.java:1626
+#: src/BARException.java:1630
 msgid "slave disconnected"
 msgstr ""
 
-#: src/BARException.java:1629
+#: src/BARException.java:1633
 msgid "slave is not paired"
 msgstr ""
 
-#: src/BARException.java:1632
+#: src/BARException.java:1636
 msgid "instance is not a slave"
 msgstr ""
 
-#: src/BARException.java:1635
+#: src/BARException.java:1639
 msgid "create PAR2 checksums fail"
 msgstr ""
 
-#: src/BARException.java:1642
+#: src/BARException.java:1646
 msgid "invalid block size (multiple of 4)"
 msgstr ""
 
-#: src/BARException.java:1645
+#: src/BARException.java:1649
 msgid "PAR2 block size too small"
 msgstr ""
 
-#: src/BARException.java:1652
+#: src/BARException.java:1656
 msgid "too many PAR2 blocks (max. 32768)"
 msgstr ""
 

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-21 01:51+0200\n"
+"POT-Creation-Date: 2026-12-13 14:22+0100\n"
 "PO-Revision-Date: \n"
 "Last-Translator: Torsten Rupp <torsten.rupp@gmx.net>\n"
 "Language-Team: \n"
@@ -1202,7 +1202,7 @@ msgstr "WebDAVログインパスワード"
 msgid "process data failed"
 msgstr "圧縮する"
 
-#: src/BARException.java:358 src/BARException.java:774
+#: src/BARException.java:358 src/BARException.java:778
 #, fuzzy
 msgid "invalid encoding"
 msgstr "SSHプライベートキー"
@@ -1289,1121 +1289,1121 @@ msgstr ""
 msgid "invalid response from remote"
 msgstr ""
 
-#: src/BARException.java:438
+#: src/BARException.java:442
 #, fuzzy
 msgid "bad request"
 msgstr "ボリュームリクエスト"
 
-#: src/BARException.java:441
+#: src/BARException.java:445
 #, fuzzy
 msgid "initialize (TLS/SSL) failed"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:444
+#: src/BARException.java:448
 #, fuzzy
 msgid "no (TLS/SSL) certificate authority file"
 msgstr "ソースファイル選択"
 
-#: src/BARException.java:447
+#: src/BARException.java:451
 #, fuzzy
 msgid "no (TLS/SSL) certificate file"
 msgstr "ソースファイル選択"
 
-#: src/BARException.java:450
+#: src/BARException.java:454
 #, fuzzy
 msgid "no (TLS/SSL) key file"
 msgstr "ソースファイル選択"
 
-#: src/BARException.java:453
+#: src/BARException.java:457
 #, fuzzy
 msgid "invalid (TLS/SSL) certificate authority"
 msgstr "ソースファイル選択"
 
-#: src/BARException.java:456
+#: src/BARException.java:460
 #, fuzzy
 msgid "invalid (TLS/SSL) certificate"
 msgstr "ソースファイル選択"
 
-#: src/BARException.java:459
+#: src/BARException.java:463
 #, fuzzy
 msgid "read (TLS/SSL) certificate fail"
 msgstr "ソースファイル選択"
 
-#: src/BARException.java:462
+#: src/BARException.java:466
 #, fuzzy
 msgid "corrupt (TLS/SSL) certificate"
 msgstr "ソースファイル選択"
 
-#: src/BARException.java:465
+#: src/BARException.java:469
 #, fuzzy
 msgid "TLS (SSL) certificate expired"
 msgstr "ソースファイル選択"
 
-#: src/BARException.java:472
+#: src/BARException.java:476
 #, fuzzy
 msgid "TLS (SSL) certificate is still not active"
 msgstr "ソースファイル選択"
 
-#: src/BARException.java:479
+#: src/BARException.java:483
 #, fuzzy
 msgid "TLS (SSL) handshake failedure"
 msgstr "ソースファイル選択"
 
-#: src/BARException.java:486
+#: src/BARException.java:490
 #, fuzzy
 msgid "invalid SSH specifier"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:489
+#: src/BARException.java:493
 #, fuzzy
 msgid "no SSH public key"
 msgstr "SSHパブリックキー"
 
-#: src/BARException.java:492
+#: src/BARException.java:496
 #, fuzzy
 msgid "no SSH private key"
 msgstr "SSHプライベートキー"
 
-#: src/BARException.java:495
+#: src/BARException.java:499
 #, fuzzy
 msgid "no SSH password given"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:499 src/BARException.java:507
-#: src/BARException.java:542 src/BARException.java:560
-#: src/BARException.java:647 src/BARException.java:1171
+#: src/BARException.java:503 src/BARException.java:511
+#: src/BARException.java:546 src/BARException.java:564
+#: src/BARException.java:651 src/BARException.java:1175
 #, fuzzy, java-format
 msgid "for ''{0}''"
 msgstr "タスク''{0}''をスタートしますか？"
 
-#: src/BARException.java:503
+#: src/BARException.java:507
 #, fuzzy
 msgid "invalid SSH password"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:511
+#: src/BARException.java:515
 #, fuzzy
 msgid "invalid SSH private key"
 msgstr "SSHプライベートキー"
 
-#: src/BARException.java:518
+#: src/BARException.java:522
 #, fuzzy
 msgid "initialize SSH session failed"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:521
+#: src/BARException.java:525
 #, fuzzy
 msgid "SSH authentication failed"
 msgstr "接続ミス"
 
-#: src/BARException.java:528
+#: src/BARException.java:532
 msgid "ssh protocol error"
 msgstr ""
 
-#: src/BARException.java:535
+#: src/BARException.java:539
 #, fuzzy
 msgid "invalid SMB/CIFS specifier"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:538
+#: src/BARException.java:542
 #, fuzzy
 msgid "no SMB/CIFS password given"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:546
+#: src/BARException.java:550
 #, fuzzy
 msgid "initialize SMB/CIFS session failed"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:549
+#: src/BARException.java:553
 #, fuzzy
 msgid "SMB/CIFS authentication failed"
 msgstr "接続ミス"
 
-#: src/BARException.java:556
+#: src/BARException.java:560
 #, fuzzy
 msgid "invalid SMB/CIFS password"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:564
+#: src/BARException.java:568
 msgid "SMB/CIFS protocol error"
 msgstr ""
 
-#: src/BARException.java:571
+#: src/BARException.java:575
 #, java-format
 msgid "job ''{0}'' already exists"
 msgstr ""
 
-#: src/BARException.java:574
+#: src/BARException.java:578
 #, fuzzy, java-format
 msgid "job ''{0}'' running"
 msgstr "保存作業"
 
-#: src/BARException.java:577
+#: src/BARException.java:581
 #, fuzzy
 msgid "create job failed"
 msgstr "ソースファイル選択"
 
-#: src/BARException.java:584
+#: src/BARException.java:588
 #, fuzzy
 msgid "delete job failed"
 msgstr "ソースファイル選択"
 
-#: src/BARException.java:591
+#: src/BARException.java:595
 #, fuzzy
 msgid "rename job failed"
 msgstr "名称変更タスク"
 
-#: src/BARException.java:598
+#: src/BARException.java:602
 #, fuzzy
 msgid "initialize storage failed"
 msgstr "保存ファイル名編集"
 
-#: src/BARException.java:605
+#: src/BARException.java:609
 #, fuzzy
 msgid "no storage name given"
 msgstr "保存名"
 
-#: src/BARException.java:608
+#: src/BARException.java:612
 #, fuzzy
 msgid "invalid storage"
 msgstr "保存しない"
 
-#: src/BARException.java:611
+#: src/BARException.java:615
 #, fuzzy
 msgid "invalid FTP specifier"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:614
+#: src/BARException.java:618
 #, fuzzy
 msgid "initialize FTP session failed"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:621
+#: src/BARException.java:625
 #, fuzzy
 msgid "no FTP password given"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:624
+#: src/BARException.java:628
 #, fuzzy
 msgid "invalid FTP password"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:627
+#: src/BARException.java:631
 #, fuzzy
 msgid "invalid FTP user/password"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:634
+#: src/BARException.java:638
 #, fuzzy
 msgid "get FTP file size failed"
 msgstr "ソースファイル選択"
 
-#: src/BARException.java:637
+#: src/BARException.java:641
 #, fuzzy
 msgid "invalid WebDAV specifier"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:640
+#: src/BARException.java:644
 #, fuzzy
 msgid "initialize WebDAV session failed"
 msgstr "パートサイズ"
 
-#: src/BARException.java:643
+#: src/BARException.java:647
 #, fuzzy
 msgid "no WebDAV password given"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:651
+#: src/BARException.java:655
 #, fuzzy
 msgid "invalid WebDAV password"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:654
+#: src/BARException.java:658
 #, fuzzy
 msgid "invalid WebDAV user/password"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:661
+#: src/BARException.java:665
 #, fuzzy
 msgid "get WebDAV file size"
 msgstr "ソースファイル選択"
 
-#: src/BARException.java:667
+#: src/BARException.java:671
 #, fuzzy
 msgid "failed"
 msgstr "接続ミス"
 
-#: src/BARException.java:670
+#: src/BARException.java:674
 #, fuzzy
 msgid "WebDAV upload failed"
 msgstr "接続ミス"
 
-#: src/BARException.java:677
+#: src/BARException.java:681
 #, fuzzy
 msgid "WebDAV download failed"
 msgstr "接続ミス"
 
-#: src/BARException.java:684
+#: src/BARException.java:688
 #, fuzzy
 msgid "WebDAV failed"
 msgstr "接続ミス"
 
-#: src/BARException.java:691
+#: src/BARException.java:695
 #, fuzzy
 msgid "initialize compress failed"
 msgstr "パートサイズ"
 
-#: src/BARException.java:698
+#: src/BARException.java:702
 #, fuzzy
 msgid "initialize decompress failed"
 msgstr "パートサイズ"
 
-#: src/BARException.java:705
+#: src/BARException.java:709
 #, fuzzy
 msgid "end of compressed file"
 msgstr "パートサイズ"
 
-#: src/BARException.java:708 src/BARException.java:1482
+#: src/BARException.java:712 src/BARException.java:1486
 #, fuzzy
 msgid "delta source not found"
 msgstr "ソースファイル選択"
 
-#: src/BARException.java:715
+#: src/BARException.java:719
 #, fuzzy
 msgid "invalid compress algorithm"
 msgstr "クリックして使用圧縮アルゴリズム順に並べ替え。"
 
-#: src/BARException.java:718
+#: src/BARException.java:722
 #, fuzzy
 msgid "unknown compress algorithm"
 msgstr "クリックして使用圧縮アルゴリズム順に並べ替え。"
 
-#: src/BARException.java:721
+#: src/BARException.java:725
 #, fuzzy
 msgid "compress algorithm not supported"
 msgstr "クリックして使用圧縮アルゴリズム順に並べ替え。"
 
-#: src/BARException.java:724
+#: src/BARException.java:728
 #, fuzzy
 msgid "compress failed"
 msgstr "圧縮する"
 
-#: src/BARException.java:731
+#: src/BARException.java:735
 #, fuzzy
 msgid "decompress failed"
 msgstr "圧縮する"
 
-#: src/BARException.java:738
+#: src/BARException.java:742
 msgid "unsupported block length"
 msgstr ""
 
-#: src/BARException.java:741
+#: src/BARException.java:745
 #, fuzzy
 msgid "initialize crypt failed"
 msgstr "パブリックキーファイル"
 
-#: src/BARException.java:748
+#: src/BARException.java:752
 #, fuzzy
 msgid "no crypt key for cipher"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:751
+#: src/BARException.java:755
 #, fuzzy
 msgid "no password given for cipher"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:754
+#: src/BARException.java:758
 #, fuzzy
 msgid "invalid decryption password"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:757
+#: src/BARException.java:761
 #, fuzzy
 msgid "encryption passwords mismatch"
 msgstr "復号化パスワード"
 
-#: src/BARException.java:760
+#: src/BARException.java:764
 #, fuzzy
 msgid "initialize cipher failed"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:767
+#: src/BARException.java:771
 #, fuzzy
 msgid "create public/private key failed"
 msgstr "SSHプライベートキーファイル選択"
 
-#: src/BARException.java:777
+#: src/BARException.java:781
 #, fuzzy
 msgid "initialize key failed"
 msgstr "パブリックキーファイル"
 
-#: src/BARException.java:784
+#: src/BARException.java:788
 #, fuzzy
 msgid "public/private key not found"
 msgstr "SSHプライベートキーファイル選択"
 
-#: src/BARException.java:791
+#: src/BARException.java:795
 #, fuzzy
 msgid "read public/private key failed"
 msgstr "SSHプライベートキーファイル選択"
 
-#: src/BARException.java:798
+#: src/BARException.java:802
 #, fuzzy
 msgid "invalid key"
 msgstr "SSHプライベートキー"
 
-#: src/BARException.java:805
+#: src/BARException.java:809
 msgid "corrupt key"
 msgstr ""
 
-#: src/BARException.java:812
+#: src/BARException.java:816
 #, fuzzy
 msgid "invalid key length"
 msgstr "SSHプライベートキー"
 
-#: src/BARException.java:815
+#: src/BARException.java:819
 #, fuzzy
 msgid "invalid block length"
 msgstr "SSHプライベートキー"
 
-#: src/BARException.java:818
+#: src/BARException.java:822
 #, fuzzy
 msgid "invalid salt length"
 msgstr "圧縮除外リスト内のエントリを編集。"
 
-#: src/BARException.java:821
+#: src/BARException.java:825
 #, fuzzy
 msgid "no public encryption key"
 msgstr "SSHパブリックキー"
 
-#: src/BARException.java:824
+#: src/BARException.java:828
 #, fuzzy
 msgid "no private encryption key"
 msgstr "SSHプライベートキー"
 
-#: src/BARException.java:827
+#: src/BARException.java:831
 #, fuzzy
 msgid "key is not a public encryption key"
 msgstr "SSHパブリックキー"
 
-#: src/BARException.java:834
+#: src/BARException.java:838
 #, fuzzy
 msgid "key is not a private encryption key"
 msgstr "SSHパブリックキー"
 
-#: src/BARException.java:841
+#: src/BARException.java:845
 #, fuzzy
 msgid "no public signature key"
 msgstr "SSHパブリックキー"
 
-#: src/BARException.java:844
+#: src/BARException.java:848
 #, fuzzy
 msgid "no private signature key"
 msgstr "SSHプライベートキー"
 
-#: src/BARException.java:847
+#: src/BARException.java:851
 #, fuzzy
 msgid "key is not a public signature key"
 msgstr "SSHパブリックキー"
 
-#: src/BARException.java:854
+#: src/BARException.java:858
 #, fuzzy
 msgid "key is not a private signature key"
 msgstr "SSHパブリックキー"
 
-#: src/BARException.java:861
+#: src/BARException.java:865
 #, fuzzy
 msgid "key encryption failed"
 msgstr "接続ミス"
 
-#: src/BARException.java:868
+#: src/BARException.java:872
 #, fuzzy
 msgid "key decryption failed"
 msgstr "接続ミス"
 
-#: src/BARException.java:875
+#: src/BARException.java:879
 #, fuzzy
 msgid "wrong private decryption key"
 msgstr "SSHプライベートキー"
 
-#: src/BARException.java:878
+#: src/BARException.java:882
 #, fuzzy
 msgid "invalid encryption algorithm"
 msgstr "クリックして使用暗号化アルゴリズム順に並べ替え。"
 
-#: src/BARException.java:881
+#: src/BARException.java:885
 #, fuzzy
 msgid "unknown encryption algorithm"
 msgstr "クリックして使用暗号化アルゴリズム順に並べ替え。"
 
-#: src/BARException.java:884
+#: src/BARException.java:888
 #, fuzzy
 msgid "encrypt failed"
 msgstr "接続ミス"
 
-#: src/BARException.java:891
+#: src/BARException.java:895
 #, fuzzy
 msgid "decrypt failed"
 msgstr "接続ミス"
 
-#: src/BARException.java:898
+#: src/BARException.java:902
 #, fuzzy
 msgid "initialize hash failed"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:901
+#: src/BARException.java:905
 #, fuzzy
 msgid "invalid hash algorithm"
 msgstr "クリックして使用圧縮アルゴリズム順に並べ替え。"
 
-#: src/BARException.java:904
+#: src/BARException.java:908
 #, fuzzy
 msgid "unknown hash algorithm"
 msgstr "クリックして使用圧縮アルゴリズム順に並べ替え。"
 
-#: src/BARException.java:907
+#: src/BARException.java:911
 #, fuzzy
 msgid "initialize message authentication code failed"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:910
+#: src/BARException.java:914
 #, fuzzy
 msgid "invalid message authentication code algorithm"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:913
+#: src/BARException.java:917
 #, fuzzy
 msgid "unknown message authentication code algorithm"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:916
+#: src/BARException.java:920
 #, fuzzy
 msgid "directory not found"
 msgstr "保存作業"
 
-#: src/BARException.java:923
+#: src/BARException.java:927
 #, fuzzy
 msgid "no file name given"
 msgstr "ファイル名"
 
-#: src/BARException.java:926
+#: src/BARException.java:930
 #, fuzzy
 msgid "create file failed"
 msgstr "ソースファイル選択"
 
-#: src/BARException.java:939
+#: src/BARException.java:943
 #, fuzzy
 msgid "open file failed"
 msgstr "ファイル"
 
-#: src/BARException.java:943
+#: src/BARException.java:947
 #, fuzzy
 msgid "create directory failed"
 msgstr "ディレクトリサイズ"
 
-#: src/BARException.java:950
+#: src/BARException.java:954
 #, fuzzy
 msgid "read file failed"
 msgstr "アーカイブファイル上書き"
 
-#: src/BARException.java:957
+#: src/BARException.java:961
 #, fuzzy
 msgid "end of file"
 msgstr "ファイル"
 
-#: src/BARException.java:964
+#: src/BARException.java:968
 #, fuzzy
 msgid "write file failed"
 msgstr "アーカイブファイル上書き"
 
-#: src/BARException.java:971
+#: src/BARException.java:975
 #, fuzzy
 msgid "delete file failed"
 msgstr "ソースファイル選択"
 
-#: src/BARException.java:978
+#: src/BARException.java:982
 #, fuzzy
 msgid "open directory"
 msgstr "ディレクトリサイズ"
 
-#: src/BARException.java:985
+#: src/BARException.java:989
 #, fuzzy
 msgid "read directory failed"
 msgstr "ディレクトリサイズ"
 
-#: src/BARException.java:990
+#: src/BARException.java:994
 #, java-format
 msgid "file ''{0}'' already exists"
 msgstr ""
 
-#: src/BARException.java:994
+#: src/BARException.java:998
 msgid "file already exists"
 msgstr ""
 
-#: src/BARException.java:998
+#: src/BARException.java:1002
 #, fuzzy
 msgid "file not found"
 msgstr "保存作業"
 
-#: src/BARException.java:1005
+#: src/BARException.java:1009
 msgid "access denied"
 msgstr ""
 
-#: src/BARException.java:1012
+#: src/BARException.java:1016
 #, fuzzy
 msgid "not a directory"
 msgstr "ディレクトリサイズ"
 
-#: src/BARException.java:1019
+#: src/BARException.java:1023
 #, fuzzy
 msgid "end of directory list"
 msgstr "ディレクトリサイズ"
 
-#: src/BARException.java:1022
+#: src/BARException.java:1026
 #, fuzzy
 msgid "init file notify failed"
 msgstr "パブリックキーファイル"
 
-#: src/BARException.java:1029
+#: src/BARException.java:1033
 msgid "insufficient file notify entries"
 msgstr ""
 
-#: src/BARException.java:1032
+#: src/BARException.java:1036
 #, fuzzy
 msgid "i/o error"
 msgstr "エラー"
 
-#: src/BARException.java:1039
+#: src/BARException.java:1043
 #, fuzzy
 msgid "open CD/DVD/BD drive failed"
 msgstr "デバイス"
 
-#: src/BARException.java:1046
+#: src/BARException.java:1050
 #, fuzzy
 msgid "No CD/DVD/BD disc found"
 msgstr "デバイス"
 
-#: src/BARException.java:1053
+#: src/BARException.java:1057
 #, fuzzy
 msgid "open CD/DVD/BD failed"
 msgstr "デバイス"
 
-#: src/BARException.java:1060
+#: src/BARException.java:1064
 #, fuzzy
 msgid "read CD/DVD/BD failed"
 msgstr "デバイス"
 
-#: src/BARException.java:1067
+#: src/BARException.java:1071
 #, fuzzy
 msgid "write CD/DVD/BD failed"
 msgstr "デバイス"
 
-#: src/BARException.java:1074
+#: src/BARException.java:1078
 #, fuzzy
 msgid "verify CD/DVD/BD content failed"
 msgstr "デバイス"
 
-#: src/BARException.java:1081
+#: src/BARException.java:1085
 #, fuzzy
 msgid "open ISO 9660 image failed"
 msgstr "ファイル"
 
-#: src/BARException.java:1088
+#: src/BARException.java:1092
 #, fuzzy
 msgid "create ISO 9660 image failed"
 msgstr "ファイル"
 
-#: src/BARException.java:1095
+#: src/BARException.java:1099
 #, fuzzy
 msgid "no device name given"
 msgstr "マウントデバイス名"
 
-#: src/BARException.java:1098
+#: src/BARException.java:1102
 #, fuzzy
 msgid "not a device"
 msgstr "ディレクトリサイズ"
 
-#: src/BARException.java:1101
+#: src/BARException.java:1105
 #, fuzzy
 msgid "open device failed"
 msgstr "マウントデバイス"
 
-#: src/BARException.java:1108
+#: src/BARException.java:1112
 #, fuzzy
 msgid "invalid device block size"
 msgstr "インクリメンタルファイル選択"
 
-#: src/BARException.java:1111
+#: src/BARException.java:1115
 #, fuzzy
 msgid "read device failed"
 msgstr "アーカイブファイル上書き"
 
-#: src/BARException.java:1114
+#: src/BARException.java:1118
 #, fuzzy
 msgid "write device failed"
 msgstr "アーカイブファイル上書き"
 
-#: src/BARException.java:1117
+#: src/BARException.java:1121
 msgid "error parsing device list"
 msgstr ""
 
-#: src/BARException.java:1120
+#: src/BARException.java:1124
 #, fuzzy
 msgid "device not found"
 msgstr "保存作業"
 
-#: src/BARException.java:1127
+#: src/BARException.java:1131
 #, fuzzy
 msgid "mount failed"
 msgstr "接続ミス"
 
-#: src/BARException.java:1134
+#: src/BARException.java:1138
 #, fuzzy
 msgid "unmount failed"
 msgstr "接続ミス"
 
-#: src/BARException.java:1141
+#: src/BARException.java:1145
 #, fuzzy
 msgid "no archive file name given"
 msgstr "アーカイブタイプ"
 
-#: src/BARException.java:1144
+#: src/BARException.java:1148
 #, fuzzy
 msgid "not an archive file"
 msgstr "アーカイブファイル上書き"
 
-#: src/BARException.java:1151
+#: src/BARException.java:1155
 #, fuzzy
 msgid "archive not found"
 msgstr "保存作業"
 
-#: src/BARException.java:1158
+#: src/BARException.java:1162
 #, fuzzy
 msgid "end of archive"
 msgstr "復元作業"
 
-#: src/BARException.java:1161
+#: src/BARException.java:1165
 #, fuzzy
 msgid "no meta entry"
 msgstr "選択した"
 
-#: src/BARException.java:1164
+#: src/BARException.java:1168
 #, fuzzy
 msgid "no file entry"
 msgstr "選択した"
 
-#: src/BARException.java:1167
+#: src/BARException.java:1171
 #, fuzzy
 msgid "no file data entry"
 msgstr "選択した"
 
-#: src/BARException.java:1175
+#: src/BARException.java:1179
 #, fuzzy
 msgid "no directory entry"
 msgstr "ディレクトリサイズ"
 
-#: src/BARException.java:1178
+#: src/BARException.java:1182
 #, fuzzy
 msgid "no link entry"
 msgstr "選択した"
 
-#: src/BARException.java:1181
+#: src/BARException.java:1185
 #, fuzzy
 msgid "no hard link entry"
 msgstr "選択した"
 
-#: src/BARException.java:1184
+#: src/BARException.java:1188
 #, fuzzy
 msgid "no special entry"
 msgstr "選択した"
 
-#: src/BARException.java:1187
+#: src/BARException.java:1191
 #, fuzzy
 msgid "no image entry"
 msgstr "選択した"
 
-#: src/BARException.java:1190
+#: src/BARException.java:1194
 #, fuzzy
 msgid "no image data entry"
 msgstr "選択した"
 
-#: src/BARException.java:1193
+#: src/BARException.java:1197
 #, fuzzy
 msgid "end of data"
 msgstr "復元作業"
 
-#: src/BARException.java:1196
+#: src/BARException.java:1200
 #, fuzzy
 msgid "incomplete archive"
 msgstr "ファイル"
 
-#: src/BARException.java:1199
+#: src/BARException.java:1203
 msgid "insufficient split number digits in name"
 msgstr ""
 
-#: src/BARException.java:1203
+#: src/BARException.java:1207
 #, java-printf-format
 msgid "required at least %s digits"
 msgstr ""
 
-#: src/BARException.java:1208
+#: src/BARException.java:1212
 msgid "wrong CRC"
 msgstr ""
 
-#: src/BARException.java:1212
+#: src/BARException.java:1216
 msgid "at offset"
 msgstr ""
 
-#: src/BARException.java:1225
+#: src/BARException.java:1229
 msgid "entry is incomplete"
 msgstr ""
 
-#: src/BARException.java:1232
+#: src/BARException.java:1236
 msgid "wrong entry type"
 msgstr ""
 
-#: src/BARException.java:1239
+#: src/BARException.java:1243
 #, fuzzy
 msgid "entries differ"
 msgstr "新差分"
 
-#: src/BARException.java:1246
+#: src/BARException.java:1250
 #, fuzzy
 msgid "corrupt data or invalid password"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:1253
+#: src/BARException.java:1257
 #, fuzzy
 msgid "invalid chunk size"
 msgstr "SSHプライベートキー"
 
-#: src/BARException.java:1256
+#: src/BARException.java:1260
 #, fuzzy
 msgid "unknown chunk"
 msgstr "ファイル"
 
-#: src/BARException.java:1263
+#: src/BARException.java:1267
 #, fuzzy
 msgid "invalid signature"
 msgstr "保存しない"
 
-#: src/BARException.java:1266
+#: src/BARException.java:1270
 #, fuzzy
 msgid "invalid incremental file"
 msgstr "インクリメンタルファイル選択"
 
-#: src/BARException.java:1269
+#: src/BARException.java:1273
 #, fuzzy
 msgid "wrong incremental file version"
 msgstr "インクリメンタルファイル名"
 
-#: src/BARException.java:1272
+#: src/BARException.java:1276
 #, fuzzy
 msgid "corrupt incremental file"
 msgstr "インクリメンタルファイル選択"
 
-#: src/BARException.java:1275
+#: src/BARException.java:1279
 #, fuzzy
 msgid "invalid device specifier"
 msgstr "WebDAVログインパスワード"
 
-#: src/BARException.java:1278
+#: src/BARException.java:1282
 #, fuzzy
 msgid "load volume failed"
 msgstr "アーカイブファイル上書き"
 
-#: src/BARException.java:1281
+#: src/BARException.java:1285
 #, fuzzy
 msgid "parse command failed"
 msgstr "トレーを開く"
 
-#: src/BARException.java:1288
+#: src/BARException.java:1292
 #, fuzzy
 msgid "expand command template failed"
 msgstr "トレーを開く"
 
-#: src/BARException.java:1291
+#: src/BARException.java:1295
 #, fuzzy
 msgid "i/o redirect failed"
 msgstr "ディレクトリサイズ"
 
-#: src/BARException.java:1298
+#: src/BARException.java:1302
 #, fuzzy
 msgid "execute external program failed"
 msgstr "トレーを開く"
 
-#: src/BARException.java:1305
+#: src/BARException.java:1309
 #, fuzzy
 msgid "terminated external program"
 msgstr "トレーを開く"
 
-#: src/BARException.java:1312
+#: src/BARException.java:1316
 #, fuzzy
 msgid "execute external program timeout"
 msgstr "トレーを開く"
 
-#: src/BARException.java:1319
+#: src/BARException.java:1323
 #, fuzzy
 msgid "parsing data failed"
 msgstr "圧縮する"
 
-#: src/BARException.java:1326
+#: src/BARException.java:1330
 #, fuzzy
 msgid "parsing date failed"
 msgstr "圧縮する"
 
-#: src/BARException.java:1333
+#: src/BARException.java:1337
 #, fuzzy
 msgid "parsing time failed"
 msgstr "圧縮する"
 
-#: src/BARException.java:1340
+#: src/BARException.java:1344
 #, fuzzy
 msgid "parsing weekdays failed"
 msgstr "圧縮する"
 
-#: src/BARException.java:1347
+#: src/BARException.java:1351
 #, fuzzy
 msgid "parsing maintenance failed"
 msgstr "圧縮する"
 
-#: src/BARException.java:1354
+#: src/BARException.java:1358
 #, fuzzy
 msgid "parsing schedule failed"
 msgstr "圧縮する"
 
-#: src/BARException.java:1361
+#: src/BARException.java:1365
 #, fuzzy
 msgid "unknown command"
 msgstr "ファイル"
 
-#: src/BARException.java:1368
+#: src/BARException.java:1372
 msgid "expected parameter"
 msgstr ""
 
-#: src/BARException.java:1381
+#: src/BARException.java:1385
 #, fuzzy
 msgid "unknown value"
 msgstr "ファイル"
 
-#: src/BARException.java:1385
+#: src/BARException.java:1389
 #, fuzzy
 msgid "invalid value"
 msgstr "SSHプライベートキー"
 
-#: src/BARException.java:1392
+#: src/BARException.java:1396
 msgid "deprecated or ignored value"
 msgstr ""
 
-#: src/BARException.java:1399
+#: src/BARException.java:1403
 #, fuzzy
 msgid "authorization failed"
 msgstr "作成作業"
 
-#: src/BARException.java:1402
+#: src/BARException.java:1406
 #, fuzzy
 msgid "job not found"
 msgstr "保存作業"
 
-#: src/BARException.java:1409
+#: src/BARException.java:1413
 #, fuzzy
 msgid "schedule not found"
 msgstr "保存作業"
 
-#: src/BARException.java:1422
+#: src/BARException.java:1426
 #, fuzzy
 msgid "persistence not found"
 msgstr "保存作業"
 
-#: src/BARException.java:1432
+#: src/BARException.java:1436
 #, fuzzy
 msgid "maintenance not found"
 msgstr "保存作業"
 
-#: src/BARException.java:1442
+#: src/BARException.java:1446
 #, fuzzy
 msgid "server not found"
 msgstr "保存作業"
 
-#: src/BARException.java:1452
+#: src/BARException.java:1456
 #, fuzzy
 msgid "entry not found"
 msgstr "保存作業"
 
-#: src/BARException.java:1462
+#: src/BARException.java:1466
 #, fuzzy
 msgid "pattern not found"
 msgstr "保存作業"
 
-#: src/BARException.java:1472
+#: src/BARException.java:1476
 #, fuzzy
 msgid "mount not found"
 msgstr "ソースファイル選択"
 
-#: src/BARException.java:1486
+#: src/BARException.java:1490
 #, fuzzy
 msgid "database"
 msgstr "最新エラー"
 
-#: src/BARException.java:1493
+#: src/BARException.java:1497
 #, fuzzy
 msgid "invalid database URI"
 msgstr "保存ファイルをインデックス・データベースに追加"
 
-#: src/BARException.java:1500
+#: src/BARException.java:1504
 #, fuzzy
 msgid "database type not supported"
 msgstr "接続ミス"
 
-#: src/BARException.java:1503
+#: src/BARException.java:1507
 msgid "database already exists"
 msgstr ""
 
-#: src/BARException.java:1506
+#: src/BARException.java:1510
 #, fuzzy
 msgid "database not found"
 msgstr "ソースファイル選択"
 
-#: src/BARException.java:1509
+#: src/BARException.java:1513
 #, fuzzy
 msgid "connect to database failed"
 msgstr "接続ミス"
 
-#: src/BARException.java:1512
+#: src/BARException.java:1516
 #, fuzzy
 msgid "database connection lost"
 msgstr "接続ミス"
 
-#: src/BARException.java:1515
+#: src/BARException.java:1519
 #, fuzzy
 msgid "database authorization failed"
 msgstr "作成作業"
 
-#: src/BARException.java:1518
+#: src/BARException.java:1522
 msgid "insufficient database version"
 msgstr ""
 
-#: src/BARException.java:1527
+#: src/BARException.java:1531
 #, fuzzy, java-printf-format
 msgid "unknown version %s of index"
 msgstr "クリックして使用暗号化アルゴリズム順に並べ替え。"
 
-#: src/BARException.java:1531
+#: src/BARException.java:1535
 #, fuzzy
 msgid "unknown version of index"
 msgstr "クリックして使用暗号化アルゴリズム順に並べ替え。"
 
-#: src/BARException.java:1535
+#: src/BARException.java:1539
 #, fuzzy
 msgid "missing table"
 msgstr "ファイル"
 
-#: src/BARException.java:1542
+#: src/BARException.java:1546
 #, fuzzy
 msgid "missing column"
 msgstr "ファイル"
 
-#: src/BARException.java:1549
+#: src/BARException.java:1553
 msgid "obsolete table"
 msgstr ""
 
-#: src/BARException.java:1556
+#: src/BARException.java:1560
 msgid "obsolete column"
 msgstr ""
 
-#: src/BARException.java:1563
+#: src/BARException.java:1567
 #, fuzzy
 msgid "database bind failed"
 msgstr "接続ミス"
 
-#: src/BARException.java:1570
+#: src/BARException.java:1574
 msgid "type mismatch"
 msgstr ""
 
-#: src/BARException.java:1577
+#: src/BARException.java:1581
 #, fuzzy
 msgid "error creating index"
 msgstr "エラー訂正コード追加"
 
-#: src/BARException.java:1580
+#: src/BARException.java:1584
 #, fuzzy
 msgid "index not found"
 msgstr "保存作業"
 
-#: src/BARException.java:1583
+#: src/BARException.java:1587
 msgid "index still not initialized"
 msgstr ""
 
-#: src/BARException.java:1586
+#: src/BARException.java:1590
 #, fuzzy
 msgid "invalid index"
 msgstr "SSHプライベートキー"
 
-#: src/BARException.java:1593
+#: src/BARException.java:1597
 #, fuzzy
 msgid "parse index id failed"
 msgstr "圧縮する"
 
-#: src/BARException.java:1600
+#: src/BARException.java:1604
 #, fuzzy
 msgid "database is locked"
 msgstr "接続ミス"
 
-#: src/BARException.java:1607
+#: src/BARException.java:1611
 #, fuzzy
 msgid "database busy"
 msgstr "最新エラー"
 
-#: src/BARException.java:1610
+#: src/BARException.java:1614
 #, fuzzy
 msgid "database operation interrupted"
 msgstr "接続ミス"
 
-#: src/BARException.java:1613
+#: src/BARException.java:1617
 #, fuzzy
 msgid "timeout accessing index"
 msgstr "エラー訂正コード追加"
 
-#: src/BARException.java:1620
+#: src/BARException.java:1624
 #, fuzzy
 msgid "database entry not found"
 msgstr "ソースファイル選択"
 
-#: src/BARException.java:1623
+#: src/BARException.java:1627
 #, fuzzy
 msgid "master disconnected"
 msgstr "接続ミス"
 
-#: src/BARException.java:1626
+#: src/BARException.java:1630
 #, fuzzy
 msgid "slave disconnected"
 msgstr "接続ミス"
 
-#: src/BARException.java:1629
+#: src/BARException.java:1633
 #, fuzzy
 msgid "slave is not paired"
 msgstr "接続ミス"
 
-#: src/BARException.java:1632
+#: src/BARException.java:1636
 #, fuzzy
 msgid "instance is not a slave"
 msgstr "接続ミス"
 
-#: src/BARException.java:1635
+#: src/BARException.java:1639
 msgid "create PAR2 checksums fail"
 msgstr ""
 
-#: src/BARException.java:1642
+#: src/BARException.java:1646
 #, fuzzy
 msgid "invalid block size (multiple of 4)"
 msgstr "インクリメンタルファイル選択"
 
-#: src/BARException.java:1645
+#: src/BARException.java:1649
 msgid "PAR2 block size too small"
 msgstr ""
 
-#: src/BARException.java:1652
+#: src/BARException.java:1656
 msgid "too many PAR2 blocks (max. 32768)"
 msgstr ""
 

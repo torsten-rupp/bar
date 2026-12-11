@@ -1480,14 +1480,15 @@ LOCAL Errors requestNewOpticalMedium(StorageInfo *storageInfo,
         || (storageInfo->volumeState == STORAGE_VOLUME_STATE_LOADED)
        )
     {
+      printInfo(1,"Unload medium #%u...",storageInfo->volumeNumber);
       error = unloadOpticalVolume(storageInfo);
       if (error == ERROR_NONE)
       {
-        printInfo(1,"Unloaded medium #%d\n",storageInfo->volumeNumber);
+        printInfo(1,"OK\n");
       }
       else
       {
-        printInfo(1,"Unload medium #%d failed (error: %s)\n",storageInfo->volumeNumber, Error_getText(error));
+        printInfo(1,"FAIL (error: %s)\n",Error_getText(error));
       }
 
       storageInfo->volumeState = STORAGE_VOLUME_STATE_UNLOADED;
@@ -1517,11 +1518,11 @@ LOCAL Errors requestNewOpticalMedium(StorageInfo *storageInfo,
           error = unloadOpticalVolume(storageInfo);
           if (error == ERROR_NONE)
           {
-            printInfo(1,"Unloaded medium #%d\n",storageInfo->volumeNumber);
+            printInfo(1,"Unloaded medium #%u\n",storageInfo->volumeNumber);
           }
           else
           {
-            printInfo(1,"Unload medium #%d failed (error: %s)\n",storageInfo->volumeNumber, Error_getText(error));
+            printInfo(1,"Unload medium #%u failed (error: %s)\n",storageInfo->volumeNumber, Error_getText(error));
           }
         }
       }
@@ -4163,11 +4164,109 @@ LOCAL Errors StorageOptical_postProcess(StorageInfo *storageInfo,
   return error;
 }
 
+/***********************************************************************\
+* Name   : StorageWebOptical_getFileInfo
+* Purpose: get storage file info
+* Input  : fileInfo    - file info variable
+*          storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : fileInfo - file info
+* Return : ERROR_NONE or error code
+* Notes  : -
+\***********************************************************************/
+
+LOCAL Errors StorageOptical_getFileInfo(FileInfo          *fileInfo,
+                                        const StorageInfo *storageInfo,
+                                        ConstString       archiveName
+                                       )
+{
+  assert(fileInfo != NULL);
+  assert(storageInfo != NULL);
+  assert(   (storageInfo->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
+  assert(archiveName != NULL);
+
+  memClear(fileInfo,sizeof(fileInfo));
+
+  #ifdef HAVE_ISO9660
+    Errors error = ERROR_NONE;
+
+    const char *deviceName = getOpticalDeviceName(&storageInfo->storageSpecifier);
+    #ifndef NDEBUG
+      const char *debugEmulateBlockDevice = debugGetEmulateBlockDevice();
+      if (debugEmulateBlockDevice != NULL)
+      {
+        deviceName = debugEmulateBlockDevice;
+      }
+    #endif
+
+    if (!stringIsEmpty(deviceName) && File_existsCString(deviceName))
+    {
+      iso9660_t *iso9660Handle = iso9660_open_ext(deviceName,ISO_EXTENSION_ALL);
+      if (iso9660Handle != NULL)
+      {
+        iso9660_stat_t *iso9660Stat = iso9660_ifs_stat_translate(iso9660Handle,String_cString(archiveName));
+        if (iso9660Stat != NULL)
+        {
+          switch (iso9660Stat->type)
+          {
+            case _STAT_FILE: fileInfo->type = FILE_TYPE_FILE;      break;
+            case _STAT_DIR:  fileInfo->type = FILE_TYPE_DIRECTORY; break;
+            default:         fileInfo->type = FILE_TYPE_UNKNOWN;   break;
+          }
+          fileInfo->size            = iso9660Stat->size;
+          fileInfo->timeLastChanged = mktime(&iso9660Stat->tm);
+          fileInfo->userId          = iso9660Stat->xa.user_id;
+          fileInfo->groupId         = iso9660Stat->xa.group_id;
+          fileInfo->permissions     = FILE_PERMISSION_READ;
+          fileInfo->id              = iso9660Stat->lsn;
+
+          iso9660_stat_free(iso9660Stat);
+        }
+
+        (void)iso9660_close(iso9660Handle);
+      }
+      else
+      {
+        error = ERRORX_(OPEN_DEVICE,errno,"%s",File_existsCString(deviceName));
+      }
+    }
+    else
+    {
+      error = ERRORX_(DEVICE_NOT_FOUND,0,"%s",File_existsCString(deviceName));
+    }
+
+    return error;
+  #else /* not HAVE_ISO9660 */
+    UNUSED_VARIABLE(storageInfo);
+    UNUSED_VARIABLE(archiveName);
+
+    return ERROR_FUNCTION_NOT_SUPPORTED;
+  #endif /* HAVE_ISO9660 */
+}
+
+/***********************************************************************\
+* Name   : StorageOptical_exists
+* Purpose: check if exists
+* Input  : storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff exists
+* Notes  : -
+\***********************************************************************/
+
 LOCAL bool StorageOptical_exists(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(   (storageInfo->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
   assert(!String_isEmpty(archiveName));
 
+// TODO: move to and use StorageOptical_getFileInfo()
   bool existsFlag = FALSE;
 
   #ifdef HAVE_ISO9660
@@ -4221,12 +4320,26 @@ LOCAL bool StorageOptical_exists(const StorageInfo *storageInfo, ConstString arc
   return existsFlag;
 }
 
+/***********************************************************************\
+* Name   : StorageOptical_isFile
+* Purpose: check if exists and is file
+* Input  : storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff exists and is file
+* Notes  : -
+\***********************************************************************/
+
 LOCAL bool StorageOptical_isFile(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
-  assert((storageInfo->storageSpecifier.type == STORAGE_TYPE_CD) || (storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD) || (storageInfo->storageSpecifier.type == STORAGE_TYPE_BD));
+  assert(   (storageInfo->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
   assert(archiveName != NULL);
 
+// TODO: use StorageOptical_getFileInfo()
   bool isFileFlag = FALSE;
 
   #ifdef HAVE_ISO9660
@@ -4239,24 +4352,20 @@ LOCAL bool StorageOptical_isFile(const StorageInfo *storageInfo, ConstString arc
       }
     #endif
 
-    // check if device exists
-    if (!stringIsEmpty(deviceName))
+    if (!stringIsEmpty(deviceName) && File_existsCString(deviceName))
     {
-      if (File_existsCString(deviceName))
+      iso9660_t *iso9660Handle = iso9660_open_ext(deviceName,ISO_EXTENSION_ALL);
+      if (iso9660Handle != NULL)
       {
-        iso9660_t *iso9660Handle = iso9660_open_ext(deviceName,ISO_EXTENSION_ALL);
-        if (iso9660Handle != NULL)
+        iso9660_stat_t *iso9660Stat = iso9660_ifs_stat_translate(iso9660Handle,String_cString(archiveName));
+        if (iso9660Stat != NULL)
         {
-          iso9660_stat_t *iso9660Stat = iso9660_ifs_stat_translate(iso9660Handle,String_cString(archiveName));
-          if (iso9660Stat != NULL)
-          {
-            isFileFlag = iso9660Stat->type == _STAT_FILE;
+          isFileFlag = iso9660Stat->type == _STAT_FILE;
 
-            iso9660_stat_free(iso9660Stat);
-          }
-
-          (void)iso9660_close(iso9660Handle);
+          iso9660_stat_free(iso9660Stat);
         }
+
+        (void)iso9660_close(iso9660Handle);
       }
     }
   #else /* not HAVE_ISO9660 */
@@ -4269,12 +4378,26 @@ LOCAL bool StorageOptical_isFile(const StorageInfo *storageInfo, ConstString arc
   return isFileFlag;
 }
 
+/***********************************************************************\
+* Name   : StorageOptical_isDirectory
+* Purpose: check if exists and is directory
+* Input  : storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff exists and is directory
+* Notes  : -
+\***********************************************************************/
+
 LOCAL bool StorageOptical_isDirectory(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
-  assert((storageInfo->storageSpecifier.type == STORAGE_TYPE_CD) || (storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD) || (storageInfo->storageSpecifier.type == STORAGE_TYPE_BD));
+  assert(   (storageInfo->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
   assert(archiveName != NULL);
 
+// TODO: use StorageOptical_getFileInfo()
   bool isDirectoryFlag = FALSE;
 
   #ifdef HAVE_ISO9660
@@ -4287,23 +4410,19 @@ LOCAL bool StorageOptical_isDirectory(const StorageInfo *storageInfo, ConstStrin
       }
     #endif
 
-    // check if device exists
-    if (!stringIsEmpty(deviceName))
+    if (!stringIsEmpty(deviceName) && File_existsCString(deviceName))
     {
-      if (File_existsCString(deviceName))
+      iso9660_t *iso9660Handle = iso9660_open_ext(deviceName,ISO_EXTENSION_ALL);
+      if (iso9660Handle != NULL)
       {
-        iso9660_t *iso9660Handle = iso9660_open_ext(deviceName,ISO_EXTENSION_ALL);
-        if (iso9660Handle != NULL)
+        iso9660_stat_t *iso9660Stat = iso9660_ifs_stat_translate(iso9660Handle,String_cString(archiveName));
+        if (iso9660Stat != NULL)
         {
-          iso9660_stat_t *iso9660Stat = iso9660_ifs_stat_translate(iso9660Handle,String_cString(archiveName));
-          if (iso9660Stat != NULL)
-          {
-            isDirectoryFlag = iso9660Stat->type == _STAT_DIR;
+          isDirectoryFlag = iso9660Stat->type == _STAT_DIR;
 
-            iso9660_stat_free(iso9660Stat);
-          }
-          (void)iso9660_close(iso9660Handle);
+          iso9660_stat_free(iso9660Stat);
         }
+        (void)iso9660_close(iso9660Handle);
       }
     }
   #else /* not HAVE_ISO9660 */
@@ -4314,52 +4433,83 @@ LOCAL bool StorageOptical_isDirectory(const StorageInfo *storageInfo, ConstStrin
   return isDirectoryFlag;
 }
 
+/***********************************************************************\
+* Name   : StorageOptical_isReadable
+* Purpose: check if file exists and is readable
+* Input  : fileInfo    - file info variable
+*          storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff file exists and is readable
+* Notes  : -
+\***********************************************************************/
+
 LOCAL bool StorageOptical_isReadable(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(   (storageInfo->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
   assert(!String_isEmpty(archiveName));
 
+  bool isReadable = FALSE;
+
 //TODO: still not implemented
-  UNUSED_VARIABLE(storageInfo);
   UNUSED_VARIABLE(archiveName);
 
   #ifdef HAVE_ISO9660
     const char *deviceName = getOpticalDeviceName(&storageInfo->storageSpecifier);
+    #ifndef NDEBUG
+      const char *debugEmulateBlockDevice = debugGetEmulateBlockDevice();
+      if (debugEmulateBlockDevice != NULL)
+      {
+        deviceName = debugEmulateBlockDevice;
+      }
+    #endif
 
-    // check if device exists
-    if (stringIsEmpty(deviceName))
+    if (!stringIsEmpty(deviceName) && File_existsCString(deviceName))
     {
-      return FALSE;
-    }
-    if (!File_existsCString(deviceName))
-    {
-      return FALSE;
-    }
+      iso9660_t *iso9660Handle = iso9660_open_ext(deviceName,ISO_EXTENSION_ALL);
+      if (iso9660Handle == NULL)
+      {
+        return FALSE;
+      }
 
-    iso9660_t *iso9660Handle = iso9660_open_ext(deviceName,ISO_EXTENSION_ALL);
-    if (iso9660Handle == NULL)
-    {
-      return FALSE;
+      iso9660_stat_t *iso9660Stat = iso9660_ifs_stat_translate(iso9660Handle,String_cString(archiveName));
+      isReadable = (iso9660Stat != NULL);
+      if (iso9660Stat != NULL)
+      {
+        iso9660_stat_free(iso9660Stat);
+      }
+
+      (void)iso9660_close(iso9660Handle);
     }
-
-    iso9660_stat_t *iso9660Stat = iso9660_ifs_stat_translate(iso9660Handle,String_cString(archiveName));
-    bool result = (iso9660Stat != NULL);
-    if (iso9660Stat != NULL)
-    {
-      iso9660_stat_free(iso9660Stat);
-    }
-
-    (void)iso9660_close(iso9660Handle);
-
-    return result;
   #else /* not HAVE_ISO9660 */
-    return FALSE;
+    isReadable = FALSE;
   #endif /* HAVE_ISO9660 */
+
+  return isReadable;
 }
+
+/***********************************************************************\
+* Name   : StorageOptical_isWritable
+* Purpose: check if file exists and is writable
+* Input  : fileInfo    - file info variable
+*          storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff file exists and is writable
+* Notes  : -
+\***********************************************************************/
 
 LOCAL bool StorageOptical_isWritable(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(   (storageInfo->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
   assert(!String_isEmpty(archiveName));
 
   UNUSED_VARIABLE(storageInfo);
@@ -4371,8 +4521,11 @@ LOCAL bool StorageOptical_isWritable(const StorageInfo *storageInfo, ConstString
 LOCAL Errors StorageOptical_getTmpName(String archiveName, const StorageInfo *storageInfo)
 {
   assert(archiveName != NULL);
-  assert(!String_isEmpty(archiveName));
   assert(storageInfo != NULL);
+  assert(   (storageInfo->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
 
   UNUSED_VARIABLE(archiveName);
   UNUSED_VARIABLE(storageInfo);
@@ -4391,7 +4544,10 @@ LOCAL Errors StorageOptical_create(StorageHandle *storageHandle,
 
   assert(storageHandle != NULL);
   assert(storageHandle->storageInfo != NULL);
-  assert((storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_CD) || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD) || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_BD));
+  assert(   (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
   assert(!String_isEmpty(fileName));
 
   UNUSED_VARIABLE(fileSize);
@@ -4461,7 +4617,11 @@ LOCAL Errors StorageOptical_open(StorageHandle *storageHandle,
                                 )
 {
   assert(storageHandle != NULL);
-  assert((storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_CD) || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD) || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_BD));
+  assert(storageHandle->storageInfo != NULL);
+  assert(   (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
   assert(!String_isEmpty(archiveName));
 
   #ifdef HAVE_ISO9660
@@ -4531,7 +4691,11 @@ LOCAL Errors StorageOptical_open(StorageHandle *storageHandle,
 LOCAL void StorageOptical_close(StorageHandle *storageHandle)
 {
   assert(storageHandle != NULL);
-  assert((storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_CD) || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD) || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_BD));
+  assert(storageHandle->storageInfo != NULL);
+  assert(   (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
 
   switch (storageHandle->mode)
   {
@@ -4566,8 +4730,11 @@ LOCAL bool StorageOptical_eof(StorageHandle *storageHandle)
 {
   assert(storageHandle != NULL);
   assert(storageHandle->storageInfo != NULL);
+  assert(   (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
   assert(storageHandle->mode == STORAGE_MODE_READ);
-  assert((storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_CD) || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD) || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_BD));
 
   #ifdef HAVE_ISO9660
     assert(storageHandle->opticalDisk.read.iso9660Handle != NULL);
@@ -4589,8 +4756,11 @@ LOCAL Errors StorageOptical_read(StorageHandle *storageHandle,
 {
   assert(storageHandle != NULL);
   assert(storageHandle->storageInfo != NULL);
+  assert(   (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
   assert(storageHandle->mode == STORAGE_MODE_READ);
-  assert((storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_CD) || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD) || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_BD));
   assert(buffer != NULL);
   #ifdef HAVE_ISO9660
     assert(storageHandle->opticalDisk.read.iso9660Handle != NULL);
@@ -4660,8 +4830,11 @@ LOCAL Errors StorageOptical_write(StorageHandle *storageHandle,
 {
   assert(storageHandle != NULL);
   assert(storageHandle->storageInfo != NULL);
+  assert(   (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
   assert(storageHandle->mode == STORAGE_MODE_WRITE);
-  assert((storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_CD) || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD) || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_BD));
   assert(buffer != NULL);
 
   return File_write(&storageHandle->opticalDisk.write.fileHandle,buffer,bufferLength);
@@ -4673,7 +4846,10 @@ LOCAL Errors StorageOptical_tell(StorageHandle *storageHandle,
 {
   assert(storageHandle != NULL);
   assert(storageHandle->storageInfo != NULL);
-  assert((storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_CD) || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD) || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_BD));
+  assert(   (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
   assert(offset != NULL);
 
   Errors error = ERROR_UNKNOWN;
@@ -4713,7 +4889,10 @@ LOCAL Errors StorageOptical_seek(StorageHandle *storageHandle,
 {
   assert(storageHandle != NULL);
   assert(storageHandle->storageInfo != NULL);
-  assert((storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_CD) || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD) || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_BD));
+  assert(   (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
 
   Errors error = ERROR_UNKNOWN;
 
@@ -4748,7 +4927,10 @@ LOCAL uint64 StorageOptical_getSize(StorageHandle *storageHandle)
 {
   assert(storageHandle != NULL);
   assert(storageHandle->storageInfo != NULL);
-  assert((storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_CD) || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD) || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_BD));
+  assert(   (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
 
   uint64 size = 0LL;
   #ifdef HAVE_ISO9660
@@ -4782,7 +4964,10 @@ LOCAL Errors StorageOptical_rename(const StorageInfo *storageInfo,
   Errors error;
 
   assert(storageInfo != NULL);
-  assert((storageInfo->storageSpecifier.type == STORAGE_TYPE_CD) || (storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD) || (storageInfo->storageSpecifier.type == STORAGE_TYPE_BD));
+  assert(   (storageInfo->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
 
 // TODO:
 UNUSED_VARIABLE(storageInfo);
@@ -4803,7 +4988,10 @@ LOCAL Errors StorageOptical_makeDirectory(const StorageInfo *storageInfo,
   Errors error;
 
   assert(storageInfo != NULL);
-  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_FILESYSTEM);
+  assert(   (storageInfo->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
   assert(!String_isEmpty(directoryName));
 
 // TODO:
@@ -4822,40 +5010,12 @@ LOCAL Errors StorageOptical_delete(const StorageInfo *storageInfo,
                                   )
 {
   assert(storageInfo != NULL);
-  assert((storageInfo->storageSpecifier.type == STORAGE_TYPE_CD) || (storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD) || (storageInfo->storageSpecifier.type == STORAGE_TYPE_BD));
-  assert(!String_isEmpty(archiveName));
-
-  UNUSED_VARIABLE(storageInfo);
-  UNUSED_VARIABLE(archiveName);
-
-  return ERROR_FUNCTION_NOT_SUPPORTED;
-}
-
-/***********************************************************************\
-* Name   : StorageOptical_getFileInfo
-* Purpose: get storage file info
-* Input  : fileInfo    - file info variable
-*          storageInfo - storage info
-*          archiveName - archive name (can be NULL)
-* Output : fileInfo - file info
-* Return : ERROR_NONE or error code
-* Notes  : -
-\***********************************************************************/
-
-LOCAL Errors StorageOptical_getFileInfo(FileInfo          *fileInfo,
-                                        const StorageInfo *storageInfo,
-                                        ConstString       archiveName
-                                       )
-{
-  assert(fileInfo != NULL);
-  assert(storageInfo != NULL);
   assert(   (storageInfo->storageSpecifier.type == STORAGE_TYPE_CD)
          || (storageInfo->storageSpecifier.type == STORAGE_TYPE_DVD)
          || (storageInfo->storageSpecifier.type == STORAGE_TYPE_BD)
         );
-  assert(archiveName != NULL);
+  assert(!String_isEmpty(archiveName));
 
-  memClear(fileInfo,sizeof(fileInfo));
   UNUSED_VARIABLE(storageInfo);
   UNUSED_VARIABLE(archiveName);
 
@@ -4874,8 +5034,11 @@ LOCAL Errors StorageOptical_openDirectoryList(StorageDirectoryListHandle *storag
   Errors error;
 
   assert(storageDirectoryListHandle != NULL);
+  assert(   (storageDirectoryListHandle->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageDirectoryListHandle->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageDirectoryListHandle->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
   assert(storageSpecifier != NULL);
-  assert((storageSpecifier->type == STORAGE_TYPE_CD) || (storageSpecifier->type == STORAGE_TYPE_DVD) || (storageSpecifier->type == STORAGE_TYPE_BD));
   assert(pathName != NULL);
   assert(jobOptions != NULL);
 
@@ -4990,7 +5153,10 @@ LOCAL Errors StorageOptical_openDirectoryList(StorageDirectoryListHandle *storag
 LOCAL void StorageOptical_closeDirectoryList(StorageDirectoryListHandle *storageDirectoryListHandle)
 {
   assert(storageDirectoryListHandle != NULL);
-  assert((storageDirectoryListHandle->storageSpecifier.type == STORAGE_TYPE_CD) || (storageDirectoryListHandle->storageSpecifier.type == STORAGE_TYPE_DVD) || (storageDirectoryListHandle->storageSpecifier.type == STORAGE_TYPE_BD));
+  assert(   (storageDirectoryListHandle->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageDirectoryListHandle->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageDirectoryListHandle->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
 
   #ifdef HAVE_ISO9660
     _cdio_list_free(storageDirectoryListHandle->opticalDisk.cdioList,TRUE,free);
@@ -5004,7 +5170,10 @@ LOCAL void StorageOptical_closeDirectoryList(StorageDirectoryListHandle *storage
 LOCAL bool StorageOptical_endOfDirectoryList(StorageDirectoryListHandle *storageDirectoryListHandle)
 {
   assert(storageDirectoryListHandle != NULL);
-  assert((storageDirectoryListHandle->storageSpecifier.type == STORAGE_TYPE_CD) || (storageDirectoryListHandle->storageSpecifier.type == STORAGE_TYPE_DVD) || (storageDirectoryListHandle->storageSpecifier.type == STORAGE_TYPE_BD));
+  assert(   (storageDirectoryListHandle->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageDirectoryListHandle->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageDirectoryListHandle->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
 
   bool endOfDirectoryFlag = TRUE;
 
@@ -5041,7 +5210,10 @@ LOCAL Errors StorageOptical_readDirectoryList(StorageDirectoryListHandle *storag
                                              )
 {
   assert(storageDirectoryListHandle != NULL);
-  assert((storageDirectoryListHandle->storageSpecifier.type == STORAGE_TYPE_CD) || (storageDirectoryListHandle->storageSpecifier.type == STORAGE_TYPE_DVD) || (storageDirectoryListHandle->storageSpecifier.type == STORAGE_TYPE_BD));
+  assert(   (storageDirectoryListHandle->storageSpecifier.type == STORAGE_TYPE_CD)
+         || (storageDirectoryListHandle->storageSpecifier.type == STORAGE_TYPE_DVD)
+         || (storageDirectoryListHandle->storageSpecifier.type == STORAGE_TYPE_BD)
+        );
 
   Errors error = ERROR_NONE;
 

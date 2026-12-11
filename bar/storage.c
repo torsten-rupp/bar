@@ -87,6 +87,7 @@
 #define HTTP_CODE_PARTIAL_CONTENT                 206
 #define HTTP_CODE_MULTI_STATUS                    207
 #define HTTP_CODE_SERVER_READY                    220
+#define HTTP_CODE_EXTENDED_PASSIVE_MODE           229
 #define HTTP_CODE_BAD_REQUEST                     400
 #define HTTP_CODE_UNAUTHORIZED                    401
 #define HTTP_CODE_FORBITTEN                       403
@@ -98,6 +99,9 @@
 #define HTTP_CODE_ENTITY_TOO_LARGE                413
 #define HTTP_CODE_REQUESTED_RANGE_NOT_SATISFIABLE 416
 #define HTTP_CODE_EXPECTATION_FAILED              417
+
+#define HTTP_CODE_OK_MIN                            0
+#define HTTP_CODE_OK_MAX                          399
 
 /***************************** Datatypes *******************************/
 
@@ -351,35 +355,32 @@ LOCAL Errors getCurlHTTPResponseError(CURL *curlHandle, ConstString archiveName)
   CURLcode curlCode = curl_easy_getinfo(curlHandle,CURLINFO_RESPONSE_CODE,&responseCode);
   if (curlCode == CURLE_OK)
   {
-    switch (responseCode)
+    if (IS_IN_RANGE(HTTP_CODE_OK_MIN,responseCode,HTTP_CODE_OK_MAX))
     {
-      case 0:
-      case HTTP_CODE_CONTINUE:
-      case HTTP_CODE_OK:
-      case HTTP_CODE_CREATED:
-      case HTTP_CODE_ACCEPTED:
-      case HTTP_CODE_PARTIAL_CONTENT:
-      case HTTP_CODE_MULTI_STATUS:
-      case HTTP_CODE_SERVER_READY:
-        error = ERROR_NONE;
-        break;
-      case HTTP_CODE_BAD_REQUEST:
-      case HTTP_CODE_BAD_METHOD:
-        error = ERRORX_(BAD_REQUEST,responseCode,"bad request");
-        break;
-      case HTTP_CODE_UNAUTHORIZED:
-      case HTTP_CODE_FORBITTEN:
-        error = ERRORX_(FILE_ACCESS_DENIED,responseCode,"%s",String_cString(archiveName));
-        break;
-      case HTTP_CODE_NOT_FOUND:
-        error = ERROR_FILE_NOT_FOUND_;
-        break;
-      case HTTP_CODE_REQUESTED_RANGE_NOT_SATISFIABLE:
-        error = ERRORX_(BAD_REQUEST,responseCode,"requested range not satisfiable");
-        break;
-      default:
-        error = ERRORX_(INVALID_RESPONSE,responseCode,"unhandled HTTP response");
-        break;
+      error = ERROR_NONE;
+    }
+    else
+    {
+      switch (responseCode)
+      {
+        case HTTP_CODE_BAD_REQUEST:
+        case HTTP_CODE_BAD_METHOD:
+          error = ERRORX_(BAD_REQUEST,responseCode,"bad request");
+          break;
+        case HTTP_CODE_UNAUTHORIZED:
+        case HTTP_CODE_FORBITTEN:
+          error = ERRORX_(FILE_ACCESS_DENIED,responseCode,"%s",String_cString(archiveName));
+          break;
+        case HTTP_CODE_NOT_FOUND:
+          error = ERROR_FILE_NOT_FOUND_;
+          break;
+        case HTTP_CODE_REQUESTED_RANGE_NOT_SATISFIABLE:
+          error = ERRORX_(BAD_REQUEST,responseCode,"requested range not satisfiable");
+          break;
+        default:
+          error = ERRORX_(INVALID_RESPONSE,responseCode,"HTTP %u",responseCode);
+          break;
+      }
     }
   }
   else

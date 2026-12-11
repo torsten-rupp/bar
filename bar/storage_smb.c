@@ -969,12 +969,85 @@ LOCAL Errors StorageSMB_postProcess(const StorageInfo *storageInfo,
 }
 
 /***********************************************************************\
-* Name   : Storage_exists
-* Purpose: check if storage file exists
+* Name   : StorageSMB_getFileInfo
+* Purpose: get storage file info
+* Input  : fileInfo    - file info variable
+*          storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : fileInfo - file info
+* Return : ERROR_NONE or error code
+* Notes  : -
+\***********************************************************************/
+
+LOCAL Errors StorageSMB_getFileInfo(FileInfo          *fileInfo,
+                                    const StorageInfo *storageInfo,
+                                    ConstString       archiveName
+                                   )
+{
+  assert(fileInfo != NULL);
+  assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SMB);
+  assert(archiveName != NULL);
+
+  memClear(fileInfo,sizeof(FileInfo));
+
+  Errors error = ERROR_UNKNOWN;
+  #ifdef HAVE_SMB2
+    // get share name+sub directory path name
+    String shareName,subPathName;
+    smb2InitShareNamePath(&shareName,&subPathName,&storageInfo->storageSpecifier,archiveName);
+
+    struct smb2_stat_64 smbStatus;
+    error = smb2stat(&smbStatus,
+                     storageInfo->storageSpecifier.hostName,
+                     storageInfo->storageSpecifier.userName,
+                     &storageInfo->storageSpecifier.password,
+                     shareName,
+                     subPathName
+                    );
+    if (error == ERROR_NONE)
+    {
+      switch (smbStatus.smb2_type)
+      {
+        case SMB2_TYPE_FILE:      fileInfo->type = FILE_TYPE_FILE;      break;
+        case SMB2_TYPE_DIRECTORY: fileInfo->type = FILE_TYPE_DIRECTORY; break;
+        case SMB2_TYPE_LINK:      fileInfo->type = FILE_TYPE_LINK;      break;
+        default:                  fileInfo->type = FILE_TYPE_UNKNOWN;   break;
+      }
+      fileInfo->size            = smbStatus.smb2_size;
+      fileInfo->timeLastAccess  = smbStatus.smb2_atime;
+      fileInfo->timeModified    = smbStatus.smb2_mtime;
+      fileInfo->timeLastChanged = smbStatus.smb2_ctime;
+      fileInfo->userId          = 0;
+      fileInfo->groupId         = 0;
+      fileInfo->permissions     = 0;
+      fileInfo->specialType     = FILE_SPECIAL_TYPE_OTHER;
+      fileInfo->major           = 0;
+      fileInfo->minor           = 0;
+      fileInfo->attributes      = 0L;
+      fileInfo->id              = 0L;
+      memClear(&fileInfo->cast,sizeof(fileInfo->cast));
+    }
+    smb2DoneShareNamePath(shareName,subPathName);
+  #else /* not HAVE_SMB2 */
+    UNUSED_VARIABLE(fileInfo);
+    UNUSED_VARIABLE(storageInfo);
+    UNUSED_VARIABLE(archiveName);
+
+    error = ERROR_FUNCTION_NOT_SUPPORTED;
+  #endif /* HAVE_SMB2 */
+  assert(error != ERROR_UNKNOWN);
+
+  return error;
+}
+
+/***********************************************************************\
+* Name   : StorageSMB_exists
+* Purpose: check if exists
 * Input  : storageInfo - storage info
 *          archiveName - archive name (can be NULL)
 * Output : -
-* Return : TRUE iff storage file exists
+* Return : TRUE iff exists
 * Notes  : -
 \***********************************************************************/
 
@@ -983,30 +1056,8 @@ LOCAL bool StorageSMB_exists(const StorageInfo *storageInfo, ConstString archive
   assert(storageInfo != NULL);
   assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SMB);
 
-  #ifdef HAVE_SMB2
-    // get share name+sub directory path name
-    String shareName,subPathName;
-    smb2InitShareNamePath(&shareName,&subPathName,&storageInfo->storageSpecifier,archiveName);
-
-    struct smb2_stat_64 smbStatus;
-    bool existsFlag = (smb2stat(&smbStatus,
-                                storageInfo->storageSpecifier.hostName,
-                                storageInfo->storageSpecifier.userName,
-                                &storageInfo->storageSpecifier.password,
-                                shareName,
-                                subPathName
-                               ) == ERROR_NONE
-                      );
-
-    smb2DoneShareNamePath(shareName,subPathName);
-
-    return existsFlag;
-  #else /* not HAVE_SMB2 */
-    UNUSED_VARIABLE(storageInfo);
-    UNUSED_VARIABLE(archiveName);
-
-    return FALSE;
-  #endif /* HAVE_SMB2 */
+  FileInfo fileInfo;
+  return (StorageSMB_getFileInfo(&fileInfo,storageInfo,archiveName) == ERROR_NONE);
 }
 
 /***********************************************************************\
@@ -1024,31 +1075,9 @@ LOCAL bool StorageSMB_isFile(const StorageInfo *storageInfo, ConstString archive
   assert(storageInfo != NULL);
   assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SMB);
 
-  bool isFileFlag = FALSE;
-
-  #ifdef HAVE_SMB2
-    // get share name+sub directory path name
-    String shareName,subPathName;
-    smb2InitShareNamePath(&shareName,&subPathName,&storageInfo->storageSpecifier,archiveName);
-
-    struct smb2_stat_64 smbStatus;
-    isFileFlag =    (smb2stat(&smbStatus,
-                              storageInfo->storageSpecifier.hostName,
-                              storageInfo->storageSpecifier.userName,
-                              &storageInfo->storageSpecifier.password,
-                              shareName,
-                              subPathName
-                             ) == ERROR_NONE
-                    )
-                 && (smbStatus.smb2_type == SMB2_TYPE_FILE);
-
-    smb2DoneShareNamePath(shareName,subPathName);
-  #else /* not HAVE_SMB2 */
-    UNUSED_VARIABLE(storageInfo);
-    UNUSED_VARIABLE(archiveName);
-  #endif /* HAVE_SMB2 */
-
-  return isFileFlag;
+  FileInfo fileInfo;
+  return    (StorageSMB_getFileInfo(&fileInfo,storageInfo,archiveName) == ERROR_NONE)
+         && (fileInfo.type == FILE_TYPE_FILE);
 }
 
 /***********************************************************************\
@@ -1066,31 +1095,9 @@ LOCAL bool StorageSMB_isDirectory(const StorageInfo *storageInfo, ConstString ar
   assert(storageInfo != NULL);
   assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SMB);
 
-  bool isDirectoryFlag = FALSE;
-
-  #ifdef HAVE_SMB2
-    // get share name+sub directory path name
-    String shareName,subPathName;
-    smb2InitShareNamePath(&shareName,&subPathName,&storageInfo->storageSpecifier,archiveName);
-
-    struct smb2_stat_64 smbStatus;
-    isDirectoryFlag =    (smb2stat(&smbStatus,
-                                   storageInfo->storageSpecifier.hostName,
-                                   storageInfo->storageSpecifier.userName,
-                                   &storageInfo->storageSpecifier.password,
-                                   shareName,
-                                   subPathName
-                                   ) == ERROR_NONE
-                         )
-                       && (smbStatus.smb2_type == SMB2_TYPE_DIRECTORY);
-
-    smb2DoneShareNamePath(shareName,subPathName);
-  #else /* not HAVE_SMB2 */
-    UNUSED_VARIABLE(storageInfo);
-    UNUSED_VARIABLE(archiveName);
-  #endif /* HAVE_SMB2 */
-
-  return isDirectoryFlag;
+  FileInfo fileInfo;
+  return    (StorageSMB_getFileInfo(&fileInfo,storageInfo,archiveName) == ERROR_NONE)
+         && (fileInfo.type == FILE_TYPE_DIRECTORY);
 }
 
 /***********************************************************************\
@@ -1107,6 +1114,7 @@ LOCAL bool StorageSMB_isDirectory(const StorageInfo *storageInfo, ConstString ar
 LOCAL bool StorageSMB_isReadable(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SMB);
   assert(!String_isEmpty(archiveName));
 
 //TODO: still not implemented
@@ -1117,7 +1125,7 @@ LOCAL bool StorageSMB_isReadable(const StorageInfo *storageInfo, ConstString arc
 }
 
 /***********************************************************************\
-* Name   : Storage_isWritable
+* Name   : StorageSMB_isWritable
 * Purpose: check if storage file exists and is writable
 * Input  : storageInfo - storage info
 *          archiveName - archive name (can be NULL)
@@ -1130,6 +1138,7 @@ LOCAL bool StorageSMB_isReadable(const StorageInfo *storageInfo, ConstString arc
 LOCAL bool StorageSMB_isWritable(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SMB);
   assert(!String_isEmpty(archiveName));
 
 //TODO: still not implemented
@@ -1152,8 +1161,8 @@ LOCAL bool StorageSMB_isWritable(const StorageInfo *storageInfo, ConstString arc
 LOCAL Errors StorageSMB_getTmpName(String archiveName, const StorageInfo *storageInfo)
 {
   assert(archiveName != NULL);
-  assert(!String_isEmpty(archiveName));
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SMB);
 
   UNUSED_VARIABLE(archiveName);
   UNUSED_VARIABLE(storageInfo);
@@ -1432,8 +1441,8 @@ LOCAL bool StorageSMB_eof(StorageHandle *storageHandle)
 {
   assert(storageHandle != NULL);
   assert(storageHandle->storageInfo != NULL);
-  assert(storageHandle->mode == STORAGE_MODE_READ);
   assert(storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_SMB);
+  assert(storageHandle->mode == STORAGE_MODE_READ);
 
   #ifdef HAVE_SMB2
     return storageHandle->smb.index >= storageHandle->smb.size;
@@ -1464,8 +1473,8 @@ LOCAL Errors StorageSMB_read(StorageHandle *storageHandle,
 {
   assert(storageHandle != NULL);
   assert(storageHandle->storageInfo != NULL);
-  assert(storageHandle->mode == STORAGE_MODE_READ);
   assert(storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_SMB);
+  assert(storageHandle->mode == STORAGE_MODE_READ);
   #ifdef HAVE_SMB2
     assert(storageHandle->smb.context != NULL);
     assert(storageHandle->smb.fileHandle != NULL);
@@ -1877,79 +1886,6 @@ LOCAL Errors StorageSMB_delete(const StorageInfo *storageInfo,
 
     return ERROR_FUNCTION_NOT_SUPPORTED;
   #endif /* HAVE_SMB2 */
-}
-
-/***********************************************************************\
-* Name   : StorageSMB_getFileInfo
-* Purpose: get storage file info
-* Input  : fileInfo    - file info variable
-*          storageInfo - storage info
-*          archiveName - archive name (can be NULL)
-* Output : fileInfo - file info
-* Return : ERROR_NONE or error code
-* Notes  : -
-\***********************************************************************/
-
-LOCAL Errors StorageSMB_getFileInfo(FileInfo          *fileInfo,
-                                    const StorageInfo *storageInfo,
-                                    ConstString       archiveName
-                                   )
-{
-  assert(fileInfo != NULL);
-  assert(storageInfo != NULL);
-  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SMB);
-  assert(archiveName != NULL);
-
-  memClear(fileInfo,sizeof(FileInfo));
-
-  Errors error = ERROR_UNKNOWN;
-  #ifdef HAVE_SMB2
-    // get share name+sub directory path name
-    String shareName,subPathName;
-    smb2InitShareNamePath(&shareName,&subPathName,&storageInfo->storageSpecifier,archiveName);
-
-    struct smb2_stat_64 smbStatus;
-    error = smb2stat(&smbStatus,
-                     storageInfo->storageSpecifier.hostName,
-                     storageInfo->storageSpecifier.userName,
-                     &storageInfo->storageSpecifier.password,
-                     shareName,
-                     subPathName
-                    );
-    if (error == ERROR_NONE)
-    {
-      switch (smbStatus.smb2_type)
-      {
-        case SMB2_TYPE_FILE:      fileInfo->type = FILE_TYPE_FILE;      break;
-        case SMB2_TYPE_DIRECTORY: fileInfo->type = FILE_TYPE_DIRECTORY; break;
-        case SMB2_TYPE_LINK:      fileInfo->type = FILE_TYPE_LINK;      break;
-        default:                  fileInfo->type = FILE_TYPE_UNKNOWN;   break;
-      }
-      fileInfo->size            = smbStatus.smb2_size;
-      fileInfo->timeLastAccess  = smbStatus.smb2_atime;
-      fileInfo->timeModified    = smbStatus.smb2_mtime;
-      fileInfo->timeLastChanged = smbStatus.smb2_ctime;
-      fileInfo->userId          = 0;
-      fileInfo->groupId         = 0;
-      fileInfo->permissions     = 0;
-      fileInfo->specialType     = FILE_SPECIAL_TYPE_OTHER;
-      fileInfo->major           = 0;
-      fileInfo->minor           = 0;
-      fileInfo->attributes      = 0L;
-      fileInfo->id              = 0L;
-      memClear(&fileInfo->cast,sizeof(fileInfo->cast));
-    }
-    smb2DoneShareNamePath(shareName,subPathName);
-  #else /* not HAVE_SMB2 */
-    UNUSED_VARIABLE(fileInfo);
-    UNUSED_VARIABLE(storageInfo);
-    UNUSED_VARIABLE(archiveName);
-
-    error = ERROR_FUNCTION_NOT_SUPPORTED;
-  #endif /* HAVE_SMB2 */
-  assert(error != ERROR_UNKNOWN);
-
-  return error;
 }
 
 /*---------------------------------------------------------------------*/

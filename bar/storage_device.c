@@ -1429,9 +1429,47 @@ LOCAL Errors StorageDevice_postProcess(StorageInfo *storageInfo,
   return error;
 }
 
+/***********************************************************************\
+* Name   : StorageWebDevice_getFileInfo
+* Purpose: get storage file info
+* Input  : fileInfo    - file info variable
+*          storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : fileInfo - file info
+* Return : ERROR_NONE or error code
+* Notes  : -
+\***********************************************************************/
+
+LOCAL Errors StorageDevice_getFileInfo(FileInfo          *fileInfo,
+                                       const StorageInfo *storageInfo,
+                                       ConstString       archiveName
+                                      )
+{
+  assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_DEVICE);
+  assert(fileInfo != NULL);
+
+  UNUSED_VARIABLE(fileInfo);
+  UNUSED_VARIABLE(storageInfo);
+  UNUSED_VARIABLE(archiveName);
+
+  return ERROR_FUNCTION_NOT_SUPPORTED;
+}
+
+/***********************************************************************\
+* Name   : StorageDevice_exists
+* Purpose: check if exists
+* Input  : storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff exists
+* Notes  : -
+\***********************************************************************/
+
 LOCAL bool StorageDevice_exists(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_DEVICE);
   assert(!String_isEmpty(archiveName));
 
   UNUSED_VARIABLE(storageInfo);
@@ -1440,10 +1478,21 @@ LOCAL bool StorageDevice_exists(const StorageInfo *storageInfo, ConstString arch
   //TODO: still not implemented
   return FALSE;
 }
+
+/***********************************************************************\
+* Name   : StorageDevice_isFile
+* Purpose: check if exists and is file
+* Input  : storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff exists and is file
+* Notes  : -
+\***********************************************************************/
 
 LOCAL bool StorageDevice_isFile(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_DEVICE);
   assert(!String_isEmpty(archiveName));
 
   //TODO: still not implemented
@@ -1453,9 +1502,20 @@ LOCAL bool StorageDevice_isFile(const StorageInfo *storageInfo, ConstString arch
   return FALSE;
 }
 
+/***********************************************************************\
+* Name   : StorageDevice_isDirectory
+* Purpose: check if exists and is directory
+* Input  : storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff exists and is directory
+* Notes  : -
+\***********************************************************************/
+
 LOCAL bool StorageDevice_isDirectory(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_DEVICE);
   assert(!String_isEmpty(archiveName));
 
   //TODO: still not implemented
@@ -1468,6 +1528,7 @@ LOCAL bool StorageDevice_isDirectory(const StorageInfo *storageInfo, ConstString
 LOCAL bool StorageDevice_isReadable(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_DEVICE);
   assert(!String_isEmpty(archiveName));
 
   //TODO: still not implemented
@@ -1480,6 +1541,7 @@ LOCAL bool StorageDevice_isReadable(const StorageInfo *storageInfo, ConstString 
 LOCAL bool StorageDevice_isWritable(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_DEVICE);
   assert(!String_isEmpty(archiveName));
 
   //TODO: still not implemented
@@ -1492,8 +1554,8 @@ LOCAL bool StorageDevice_isWritable(const StorageInfo *storageInfo, ConstString 
 LOCAL Errors StorageDevice_getTmpName(String archiveName, const StorageInfo *storageInfo)
 {
   assert(archiveName != NULL);
-  assert(!String_isEmpty(archiveName));
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_DEVICE);
 
   UNUSED_VARIABLE(archiveName);
   UNUSED_VARIABLE(storageInfo);
@@ -1760,22 +1822,6 @@ LOCAL Errors StorageDevice_delete(const StorageInfo *storageInfo,
   assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_DEVICE);
   assert(!String_isEmpty(archiveName));
 
-  UNUSED_VARIABLE(storageInfo);
-  UNUSED_VARIABLE(archiveName);
-
-  return ERROR_FUNCTION_NOT_SUPPORTED;
-}
-
-LOCAL Errors StorageDevice_getFileInfo(FileInfo          *fileInfo,
-                                       const StorageInfo *storageInfo,
-                                       ConstString       archiveName
-                                      )
-{
-  assert(storageInfo != NULL);
-  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_DEVICE);
-  assert(fileInfo != NULL);
-
-  UNUSED_VARIABLE(fileInfo);
   UNUSED_VARIABLE(storageInfo);
   UNUSED_VARIABLE(archiveName);
 

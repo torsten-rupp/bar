@@ -687,6 +687,127 @@ LOCAL Errors StorageSCP_postProcess(const StorageInfo *storageInfo,
   return error;
 }
 
+/***********************************************************************\
+* Name   : StorageWebSCP_getFileInfo
+* Purpose: get storage file info
+* Input  : fileInfo    - file info variable
+*          storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : fileInfo - file info
+* Return : ERROR_NONE or error code
+* Notes  : -
+\***********************************************************************/
+
+LOCAL Errors StorageSCP_getFileInfo(FileInfo          *fileInfo,
+                                    const StorageInfo *storageInfo,
+                                    ConstString       archiveName
+                                   )
+{
+  assert(fileInfo != NULL);
+  assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SCP);
+  assert(archiveName != NULL);
+
+  Errors error;
+
+  if (String_isEmpty(storageInfo->storageSpecifier.hostName))
+  {
+    return ERROR_NO_HOST_NAME;
+  }
+
+  memClear(fileInfo,sizeof(fileInfo));
+
+  #ifdef HAVE_SSH2
+    // connect
+    SocketHandle socketHandle;
+    error = Network_connect(&socketHandle,
+                            SOCKET_TYPE_SSH,
+                            storageInfo->storageSpecifier.hostName,
+                            storageInfo->storageSpecifier.hostPort,
+                            storageInfo->storageSpecifier.userName,
+                            &storageInfo->storageSpecifier.password,
+                            NULL,  // caData
+                            0,     // caLength
+                            NULL,  // certData
+                            0,     // certLength
+                            storageInfo->scp.publicKey.data,
+                            storageInfo->scp.publicKey.length,
+                            storageInfo->scp.privateKey.data,
+                            storageInfo->scp.privateKey.length,
+                              SOCKET_FLAG_NONE
+                            | ((globalOptions.verboseLevel >= 5) ? SOCKET_FLAG_VERBOSE1 : 0)
+                            | ((globalOptions.verboseLevel >= 6) ? SOCKET_FLAG_VERBOSE2 : 0),
+                            30*MS_PER_SECOND
+                           );
+    if (error == ERROR_NONE)
+    {
+      libssh2_session_set_timeout(Network_getSSHSession(&socketHandle),READ_TIMEOUT);
+
+      // check if file can be read
+      struct stat fileStat;
+      LIBSSH2_CHANNEL *channel = libssh2_scp_recv2(Network_getSSHSession(&socketHandle),
+                                                   String_cString(archiveName),
+                                                   &fileStat
+                                                  );
+      if (channel != NULL)
+      {
+        fileInfo->timeLastAccess  = fileStat.st_atime;
+        fileInfo->timeModified    = fileStat.st_mtime;
+        fileInfo->timeLastChanged = fileStat.st_ctime;
+        fileInfo->userId          = fileStat.st_uid;
+        fileInfo->groupId         = fileStat.st_gid;
+        fileInfo->permissions     = (FilePermissions)fileStat.st_mode;
+
+        fileInfo->major           = 0;
+        fileInfo->minor           = 0;
+        fileInfo->attributes      = FILE_ATTRIBUTE_NONE;
+        fileInfo->id              = (uint64)fileStat.st_ino;
+        fileInfo->linkCount       = (uint)fileStat.st_nlink;
+        fileInfo->cast.mtime      = fileStat.st_mtime;
+        fileInfo->cast.ctime      = fileStat.st_ctime;
+
+        // always assume file; scp protocoll does not provide file type
+        fileInfo->type = FILE_TYPE_FILE;
+        fileInfo->size = fileStat.st_size;
+
+        (void)libssh2_channel_close(channel);
+        (void)libssh2_channel_wait_closed(channel);
+        (void)libssh2_channel_free(channel);
+      }
+      else
+      {
+        char *ssh2ErrorText;
+        int  ssh2ErrorCode = libssh2_session_last_error(Network_getSSHSession(&socketHandle),&ssh2ErrorText,NULL,0);
+        error = ERRORX_(SSH,
+                        ssh2ErrorCode,
+                        "%s",
+                        ssh2ErrorText
+                       );
+      }
+
+      // disconnect
+      Network_disconnect(&socketHandle);
+    }
+  #else /* not HAVE_SSH2 */
+    UNUSED_VARIABLE(storageInfo);
+    UNUSED_VARIABLE(archiveName);
+
+    error = ERROR_FUNCTION_NOT_SUPPORTED;
+  #endif /* HAVE_SSH2 */
+
+  return error;
+}
+
+/***********************************************************************\
+* Name   : StorageSCP_exists
+* Purpose: check if exists
+* Input  : storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff exists
+* Notes  : -
+\***********************************************************************/
+
 LOCAL bool StorageSCP_exists(StorageInfo *storageInfo,
                              ConstString archiveName
                             )
@@ -695,59 +816,19 @@ LOCAL bool StorageSCP_exists(StorageInfo *storageInfo,
   assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SCP);
   assert(!String_isEmpty(archiveName));
 
-  bool existsFlag = FALSE;
-
-  #ifdef HAVE_SSH2
-    // connect
-    SocketHandle socketHandle;
-    Errors error = Network_connect(&socketHandle,
-                                   SOCKET_TYPE_SSH,
-                                   storageInfo->storageSpecifier.hostName,
-                                   storageInfo->storageSpecifier.hostPort,
-                                   storageInfo->storageSpecifier.userName,
-                                   &storageInfo->storageSpecifier.password,
-                                   NULL,  // caData
-                                   0,     // caLength
-                                   NULL,  // certData
-                                   0,     // certLength
-                                   storageInfo->scp.publicKey.data,
-                                   storageInfo->scp.publicKey.length,
-                                   storageInfo->scp.privateKey.data,
-                                   storageInfo->scp.privateKey.length,
-                                     SOCKET_FLAG_NONE
-                                   | ((globalOptions.verboseLevel >= 5) ? SOCKET_FLAG_VERBOSE1 : 0)
-                                   | ((globalOptions.verboseLevel >= 6) ? SOCKET_FLAG_VERBOSE2 : 0),
-                                   30*MS_PER_SECOND
-                                  );
-    if (error != ERROR_NONE)
-    {
-      return FALSE;
-    }
-    libssh2_session_set_timeout(Network_getSSHSession(&socketHandle),READ_TIMEOUT);
-
-    // check if file can be read
-    struct stat     fileInfo;
-    LIBSSH2_CHANNEL *channel = libssh2_scp_recv2(Network_getSSHSession(&socketHandle),
-                                                 String_cString(archiveName),
-                                                 &fileInfo
-                                                );
-    if (channel != NULL)
-    {
-      existsFlag = TRUE;
-      (void)libssh2_channel_close(channel);
-      (void)libssh2_channel_wait_closed(channel);
-      (void)libssh2_channel_free(channel);
-    }
-
-    // disconnect
-    Network_disconnect(&socketHandle);
-  #else /* not HAVE_SSH2 */
-    UNUSED_VARIABLE(storageInfo);
-    UNUSED_VARIABLE(archiveName);
-  #endif /* HAVE_SSH2 */
-
-  return existsFlag;
+  FileInfo fileInfo;
+  return (StorageSCP_getFileInfo(&fileInfo,storageInfo,archiveName) == ERROR_NONE);
 }
+
+/***********************************************************************\
+* Name   : StorageSCP_isFile
+* Purpose: check if exists and is file
+* Input  : storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff exists and is file
+* Notes  : -
+\***********************************************************************/
 
 LOCAL bool StorageSCP_isFile(StorageInfo *storageInfo,
                              ConstString archiveName
@@ -757,58 +838,20 @@ LOCAL bool StorageSCP_isFile(StorageInfo *storageInfo,
   assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SCP);
   assert(!String_isEmpty(archiveName));
 
-  bool isFileFlag = FALSE;
-
-  #ifdef HAVE_SSH2
-    // connect
-    SocketHandle socketHandle;
-    if (Network_connect(&socketHandle,
-                                   SOCKET_TYPE_SSH,
-                                   storageInfo->storageSpecifier.hostName,
-                                   storageInfo->storageSpecifier.hostPort,
-                                   storageInfo->storageSpecifier.userName,
-                                   &storageInfo->storageSpecifier.password,
-                                   NULL,  // caData
-                                   0,     // caLength
-                                   NULL,  // certData
-                                   0,     // certLength
-                                   storageInfo->scp.publicKey.data,
-                                   storageInfo->scp.publicKey.length,
-                                   storageInfo->scp.privateKey.data,
-                                   storageInfo->scp.privateKey.length,
-                                     SOCKET_FLAG_NONE
-                                   | ((globalOptions.verboseLevel >= 5) ? SOCKET_FLAG_VERBOSE1 : 0)
-                                   | ((globalOptions.verboseLevel >= 6) ? SOCKET_FLAG_VERBOSE2 : 0),
-                                   30*MS_PER_SECOND
-                                  ) == ERROR_NONE
-       )
-    {
-      libssh2_session_set_timeout(Network_getSSHSession(&socketHandle),READ_TIMEOUT);
-
-      // check if file can be read
-      struct stat     fileInfo;
-      LIBSSH2_CHANNEL *channel = libssh2_scp_recv2(Network_getSSHSession(&socketHandle),
-                                                   String_cString(archiveName),
-                                                   &fileInfo
-                                                  );
-      if (channel != NULL)
-      {
-        isFileFlag = S_ISREG(fileInfo.st_mode);
-        (void)libssh2_channel_close(channel);
-        (void)libssh2_channel_wait_closed(channel);
-        (void)libssh2_channel_free(channel);
-      }
-
-      // disconnect
-      Network_disconnect(&socketHandle);
-    }
-  #else /* not HAVE_SSH2 */
-    UNUSED_VARIABLE(storageInfo);
-    UNUSED_VARIABLE(archiveName);
-  #endif /* HAVE_SSH2 */
-
-  return isFileFlag;
+  FileInfo fileInfo;
+  return    (StorageSCP_getFileInfo(&fileInfo,storageInfo,archiveName) == ERROR_NONE)
+         && (fileInfo.type == FILE_TYPE_FILE);
 }
+
+/***********************************************************************\
+* Name   : StorageSCP_isDirectory
+* Purpose: check if exists and is directory
+* Input  : storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff exists and is directory
+* Notes  : -
+\***********************************************************************/
 
 LOCAL bool StorageSCP_isDirectory(StorageInfo *storageInfo,
                                   ConstString archiveName
@@ -818,62 +861,26 @@ LOCAL bool StorageSCP_isDirectory(StorageInfo *storageInfo,
   assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SCP);
   assert(!String_isEmpty(archiveName));
 
-  bool isDirectoryFlag = FALSE;
-
-  #ifdef HAVE_SSH2
-    // connect
-    SocketHandle socketHandle;
-    if (Network_connect(&socketHandle,
-                               SOCKET_TYPE_SSH,
-                               storageInfo->storageSpecifier.hostName,
-                               storageInfo->storageSpecifier.hostPort,
-                               storageInfo->storageSpecifier.userName,
-                               &storageInfo->storageSpecifier.password,
-                               NULL,  // caData
-                               0,     // caLength
-                               NULL,  // certData
-                               0,     // certLength
-                               storageInfo->scp.publicKey.data,
-                               storageInfo->scp.publicKey.length,
-                               storageInfo->scp.privateKey.data,
-                               storageInfo->scp.privateKey.length,
-                                 SOCKET_FLAG_NONE
-                               | ((globalOptions.verboseLevel >= 5) ? SOCKET_FLAG_VERBOSE1 : 0)
-                               | ((globalOptions.verboseLevel >= 6) ? SOCKET_FLAG_VERBOSE2 : 0),
-                               30*MS_PER_SECOND
-                              ) == ERROR_NONE
-       )
-    {
-      libssh2_session_set_timeout(Network_getSSHSession(&socketHandle),READ_TIMEOUT);
-
-      // check if file can be read
-      struct stat     fileInfo;
-      LIBSSH2_CHANNEL *channel = libssh2_scp_recv2(Network_getSSHSession(&socketHandle),
-                                                   String_cString(archiveName),
-                                                   &fileInfo
-                                                  );
-      if (channel != NULL)
-      {
-        isDirectoryFlag = S_ISDIR(fileInfo.st_mode);
-        (void)libssh2_channel_close(channel);
-        (void)libssh2_channel_wait_closed(channel);
-        (void)libssh2_channel_free(channel);
-      }
-
-      // disconnect
-      Network_disconnect(&socketHandle);
-    }
-  #else /* not HAVE_SSH2 */
-    UNUSED_VARIABLE(storageInfo);
-    UNUSED_VARIABLE(archiveName);
-  #endif /* HAVE_SSH2 */
-
-  return isDirectoryFlag;
+  FileInfo fileInfo;
+  return    (StorageSCP_getFileInfo(&fileInfo,storageInfo,archiveName) == ERROR_NONE)
+         && (fileInfo.type == FILE_TYPE_FILE);
 }
+
+/***********************************************************************\
+* Name   : StorageSCP_isReadable
+* Purpose: check if file exists and is readable
+* Input  : fileInfo    - file info variable
+*          storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff file exists and is readable
+* Notes  : -
+\***********************************************************************/
 
 LOCAL bool StorageSCP_isReadable(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SCP);
   assert(!String_isEmpty(archiveName));
 
 //TODO: still not implemented
@@ -883,9 +890,21 @@ LOCAL bool StorageSCP_isReadable(const StorageInfo *storageInfo, ConstString arc
   return FALSE;
 }
 
+/***********************************************************************\
+* Name   : StorageSCP_isWritable
+* Purpose: check if file exists and is writable
+* Input  : fileInfo    - file info variable
+*          storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff file exists and is writable
+* Notes  : -
+\***********************************************************************/
+
 LOCAL bool StorageSCP_isWritable(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SCP);
   assert(!String_isEmpty(archiveName));
 
 //TODO: still not implemented
@@ -898,8 +917,8 @@ LOCAL bool StorageSCP_isWritable(const StorageInfo *storageInfo, ConstString arc
 LOCAL Errors StorageSCP_getTmpName(String archiveName, const StorageInfo *storageInfo)
 {
   assert(archiveName != NULL);
-  assert(!String_isEmpty(archiveName));
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SCP);
 
   UNUSED_VARIABLE(archiveName);
   UNUSED_VARIABLE(storageInfo);
@@ -1417,9 +1436,9 @@ LOCAL void StorageSCP_close(StorageHandle *storageHandle)
 LOCAL bool StorageSCP_eof(StorageHandle *storageHandle)
 {
   assert(storageHandle != NULL);
-  assert(storageHandle->mode == STORAGE_MODE_READ);
   assert(storageHandle->storageInfo != NULL);
   assert(storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_SCP);
+  assert(storageHandle->mode == STORAGE_MODE_READ);
 
   #ifdef HAVE_SSH2
     return storageHandle->scp.index >= storageHandle->scp.size;
@@ -1437,9 +1456,9 @@ LOCAL Errors StorageSCP_read(StorageHandle *storageHandle,
                             )
 {
   assert(storageHandle != NULL);
-  assert(storageHandle->mode == STORAGE_MODE_READ);
   assert(storageHandle->storageInfo != NULL);
   assert(storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_SCP);
+  assert(storageHandle->mode == STORAGE_MODE_READ);
   assert(buffer != NULL);
 
   if (readBytes != NULL) (*readBytes) = 0L;
@@ -2235,34 +2254,6 @@ UNUSED_VARIABLE(archiveName);
   assert(error != ERROR_UNKNOWN);
 
   return error;
-}
-
-/***********************************************************************\
-* Name   : StorageSCP_getFileInfo
-* Purpose: get storage file info
-* Input  : fileInfo    - file info variable
-*          storageInfo - storage info
-*          archiveName - archive name (can be NULL)
-* Output : fileInfo - file info
-* Return : ERROR_NONE or error code
-* Notes  : -
-\***********************************************************************/
-
-LOCAL Errors StorageSCP_getFileInfo(FileInfo          *fileInfo,
-                                    const StorageInfo *storageInfo,
-                                    ConstString       archiveName
-                                   )
-{
-  assert(fileInfo != NULL);
-  assert(storageInfo != NULL);
-  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SCP);
-  assert(archiveName != NULL);
-
-  memClear(fileInfo,sizeof(fileInfo));
-  UNUSED_VARIABLE(storageInfo);
-  UNUSED_VARIABLE(archiveName);
-
-  return ERROR_FUNCTION_NOT_SUPPORTED;
 }
 
 /*---------------------------------------------------------------------*/

@@ -1301,6 +1301,172 @@ LOCAL Errors StorageFTP_postProcess(const StorageInfo *storageInfo,
   return error;
 }
 
+/***********************************************************************\
+* Name   : StorageWebFTP_getFileInfo
+* Purpose: get storage file info
+* Input  : fileInfo    - file info variable
+*          storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : fileInfo - file info
+* Return : ERROR_NONE or error code
+* Notes  : -
+\***********************************************************************/
+
+LOCAL Errors StorageFTP_getFileInfo(FileInfo          *fileInfo,
+                                    const StorageInfo *storageInfo,
+                                    ConstString       archiveName
+                                   )
+{
+  Errors error;
+
+  assert(fileInfo != NULL);
+  assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_FTP);
+  assert(archiveName != NULL);
+
+  if (String_isEmpty(storageInfo->storageSpecifier.hostName))
+  {
+    return ERROR_NO_HOST_NAME;
+  }
+
+  memClear(fileInfo,sizeof(fileInfo));
+
+  error = ERROR_UNKNOWN;
+  #if   defined(HAVE_CURL)
+    // get FTP server settings
+    FTPServer ftpServer;
+    uint serverId = Configuration_initFTPServerSettings(&ftpServer,storageInfo->storageSpecifier.hostName,storageInfo->jobOptions);
+    if (String_isEmpty(ftpServer.userName)) String_set(ftpServer.userName,ftpServer.userName);
+    if (String_isEmpty(ftpServer.userName)) String_setCString(ftpServer.userName,getenv("LOGNAME"));
+    if (String_isEmpty(ftpServer.userName)) String_setCString(ftpServer.userName,getenv("USER"));
+    if (Password_isEmpty(&ftpServer.password)) Password_set(&ftpServer.password,&ftpServer.password);
+
+    // allocate FTP server
+    if (!allocateServer(serverId,SERVER_CONNECTION_PRIORITY_LOW,ALLOCATE_SERVER_TIMEOUT))
+    {
+      Configuration_doneFTPServerSettings(&ftpServer);
+      return ERROR_TOO_MANY_CONNECTIONS;
+    }
+
+    // open curl handle
+    CURL *curlHandle = curl_easy_init();
+    if (curlHandle == NULL)
+    {
+      freeServer(serverId);
+      Configuration_doneFTPServerSettings(&ftpServer);
+      return ERROR_FTP_SESSION_FAIL;
+    }
+
+    // get directory, basename
+    String directoryPath = File_getDirectoryName(String_new(),archiveName);
+    String baseName      = File_getBaseName(String_new(),archiveName,TRUE);
+
+    // get URL
+    String  url = String_format(String_new(),"ftp://%S",storageInfo->storageSpecifier.hostName);
+    if (storageInfo->storageSpecifier.hostPort != 0) String_appendFormat(url,":%d",storageInfo->storageSpecifier.hostPort);
+    StringTokenizer nameTokenizer;
+    File_initSplitFileName(&nameTokenizer,directoryPath);
+    ConstString token;
+    while (File_getNextSplitFileName(&nameTokenizer,&token))
+    {
+      String_appendChar(url,'/');
+      String_append(url,token);
+    }
+    String_appendChar(url,'/');
+    File_doneSplitFileName(&nameTokenizer);
+
+    // get file info
+    StringList lineList;
+    StringList_init(&lineList);
+    CURLcode curlCode;
+    curlCode = setFTPLogin(curlHandle,
+                           ftpServer.userName,
+                           &ftpServer.password,
+                           FTP_TIMEOUT
+                          );
+    if (curlCode == CURLE_OK)
+    {
+      curlCode = curl_easy_setopt(curlHandle,CURLOPT_URL,String_cString(url));
+    }
+    if (curlCode == CURLE_OK)
+    {
+      curlCode = curl_easy_setopt(curlHandle,CURLOPT_WRITEFUNCTION,curlFTPLineListCallback);
+    }
+    if (curlCode == CURLE_OK)
+    {
+      curlCode = curl_easy_setopt(curlHandle,CURLOPT_WRITEDATA,&lineList);
+    }
+    if (curlCode == CURLE_OK)
+    {
+      curlCode = curl_easy_perform(curlHandle);
+    }
+    if (curlCode == CURLE_OK)
+    {
+      curlCode = curl_easy_perform(curlHandle);
+    }
+    if (curlCode != CURLE_OK)
+    {
+      error = ERRORX_(FTP_SESSION_FAIL,0,"%s",curl_easy_strerror(curlCode));
+      StringList_done(&lineList);
+      String_delete(url);
+      String_delete(baseName);
+      String_delete(directoryPath);
+      (void)curl_easy_cleanup(curlHandle);
+      freeServer(serverId);
+      Configuration_doneFTPServerSettings(&ftpServer);
+      return error;
+    }
+    bool   done     = FALSE;
+    String fileName = String_new();
+    while (!StringList_isEmpty(&lineList) && !done)
+    {
+      String line = StringList_removeFirst(&lineList,NULL);
+      done =    parseFTPDirectoryLine(line,
+                                      fileName,
+                                      &fileInfo->type,
+                                      &fileInfo->size,
+                                      &fileInfo->timeModified,
+                                      &fileInfo->userId,
+                                      &fileInfo->groupId,
+                                      &fileInfo->permissions
+                                     )
+             && String_equals(fileName,baseName);
+      String_delete(line);
+    }
+    String_delete(fileName);
+    StringList_done(&lineList);
+
+    // free resources
+    String_delete(url);
+    String_delete(baseName);
+    String_delete(directoryPath);
+    (void)curl_easy_cleanup(curlHandle);
+    freeServer(serverId);
+    Configuration_doneFTPServerSettings(&ftpServer);
+
+    error = done ? ERROR_NONE : ERROR_FILE_NOT_FOUND_;
+  #else /* not HAVE_CURL || HAVE_FTP */
+    UNUSED_VARIABLE(fileInfo);
+    UNUSED_VARIABLE(storageInfo);
+    UNUSED_VARIABLE(archiveName);
+
+    error = ERROR_FUNCTION_NOT_SUPPORTED;
+  #endif /* HAVE_CURL || HAVE_FTP */
+  assert(error != ERROR_UNKNOWN);
+
+  return error;
+}
+
+/***********************************************************************\
+* Name   : StorageFile_exists
+* Purpose: check if exists
+* Input  : storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff exists
+* Notes  : -
+\***********************************************************************/
+
 LOCAL bool StorageFTP_exists(StorageInfo *storageInfo,
                              ConstString archiveName
                             )
@@ -1309,65 +1475,19 @@ LOCAL bool StorageFTP_exists(StorageInfo *storageInfo,
   assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_FTP);
   assert(!String_isEmpty(archiveName));
 
-  bool existsFlag = FALSE;
-
-  #if   defined(HAVE_CURL)
-    // open curl handle
-    CURL *curlHandle = curl_easy_init();
-    if (curlHandle != NULL)
-    {
-      // get directory name, base name
-      String directoryName = File_getDirectoryName(String_new(),archiveName);
-      String baseName      = File_getBaseName(String_new(),archiveName,TRUE);
-
-      // get URL
-      String url = String_format(String_new(),"ftp://%S",storageInfo->storageSpecifier.hostName);
-      if (storageInfo->storageSpecifier.hostPort != 0) String_appendFormat(url,":%d",storageInfo->storageSpecifier.hostPort);
-      StringTokenizer nameTokenizer;
-      File_initSplitFileName(&nameTokenizer,directoryName);
-      ConstString     token;
-      while (File_getNextSplitFileName(&nameTokenizer,&token))
-      {
-        String_appendChar(url,'/');
-        String_append(url,token);
-      }
-      File_doneSplitFileName(&nameTokenizer);
-      String_appendChar(url,'/');
-      String_append(url,baseName);
-
-      // set FTP connect
-      CURLcode curlCode = setFTPLogin(curlHandle,
-                                      storageInfo->storageSpecifier.userName,
-                                      &storageInfo->storageSpecifier.password,
-                                      FTP_TIMEOUT
-                                     );
-
-      // check if file exists (Note: by default curl use passive FTP)
-      if (curlCode == CURLE_OK)
-      {
-        curlCode = curl_easy_setopt(curlHandle,CURLOPT_URL,String_cString(url));
-      }
-      if (curlCode == CURLE_OK)
-      {
-        curlCode = curl_easy_perform(curlHandle);
-      }
-      existsFlag = (curlCode == CURLE_OK);
-
-      // close FTP connection
-      (void)curl_easy_cleanup(curlHandle);
-
-      // free resources
-      String_delete(url);
-      String_delete(baseName);
-      String_delete(directoryName);
-    }
-  #else /* not HAVE_CURL || HAVE_FTP */
-    UNUSED_VARIABLE(storageInfo);
-    UNUSED_VARIABLE(archiveName);
-  #endif /* HAVE_CURL || HAVE_FTP */
-
-  return existsFlag;
+  FileInfo fileInfo;
+  return (StorageFTP_getFileInfo(&fileInfo,storageInfo,archiveName) == ERROR_NONE);
 }
+
+/***********************************************************************\
+* Name   : StorageFTP_isFile
+* Purpose: check if exists and is file
+* Input  : storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff exists and is file
+* Notes  : -
+\***********************************************************************/
 
 LOCAL bool StorageFTP_isFile(const StorageInfo *storageInfo, ConstString archiveName)
 {
@@ -1375,121 +1495,20 @@ LOCAL bool StorageFTP_isFile(const StorageInfo *storageInfo, ConstString archive
   assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_FTP);
   assert(!String_isEmpty(archiveName));
 
-  bool isFileFlag = FALSE;
-
-  #if   defined(HAVE_CURL)
-    if (!String_isEmpty(storageInfo->storageSpecifier.hostName))
-    {
-      // get FTP server settings
-      FTPServer ftpServer;
-      uint serverId = Configuration_initFTPServerSettings(&ftpServer,storageInfo->storageSpecifier.hostName,storageInfo->jobOptions);
-      if (String_isEmpty(ftpServer.userName)) String_set(ftpServer.userName,storageInfo->storageSpecifier.userName);
-      if (String_isEmpty(ftpServer.userName)) String_setCString(ftpServer.userName,getenv("LOGNAME"));
-      if (String_isEmpty(ftpServer.userName)) String_setCString(ftpServer.userName,getenv("USER"));
-      if (Password_isEmpty(&ftpServer.password)) Password_set(&ftpServer.password,&storageInfo->storageSpecifier.password);
-
-      // allocate FTP server
-      if (allocateServer(serverId,SERVER_CONNECTION_PRIORITY_LOW,ALLOCATE_SERVER_TIMEOUT))
-      {
-        // open curl handle
-        CURL *curlHandle = curl_easy_init();
-        if (curlHandle != NULL)
-        {
-          // get directory, basename
-          String directoryPath = File_getDirectoryName(String_new(),archiveName);
-          String baseName      = File_getBaseName(String_new(),archiveName,TRUE);
-
-          // get URL
-          String  url = String_format(String_new(),"ftp://%S",storageInfo->storageSpecifier.hostName);
-          if (storageInfo->storageSpecifier.hostPort != 0) String_appendFormat(url,":%d",storageInfo->storageSpecifier.hostPort);
-          StringTokenizer nameTokenizer;
-          File_initSplitFileName(&nameTokenizer,directoryPath);
-          ConstString token;
-          while (File_getNextSplitFileName(&nameTokenizer,&token))
-          {
-            String_appendChar(url,'/');
-            String_append(url,token);
-          }
-          String_appendChar(url,'/');
-          File_doneSplitFileName(&nameTokenizer);
-
-          // set FTP connect
-          CURLcode curlCode = setFTPLogin(curlHandle,
-                                          ftpServer.userName,
-                                          &ftpServer.password,
-                                          FTP_TIMEOUT
-                                         );
-
-          // get directory list
-          StringList lineList;
-          StringList_init(&lineList);
-          if (curlCode == CURLE_OK)
-          {
-            curlCode = curl_easy_setopt(curlHandle,CURLOPT_URL,String_cString(url));
-          }
-          if (curlCode == CURLE_OK)
-          {
-            curlCode = curl_easy_setopt(curlHandle,CURLOPT_WRITEFUNCTION,curlFTPLineListCallback);
-          }
-          if (curlCode == CURLE_OK)
-          {
-            curlCode = curl_easy_setopt(curlHandle,CURLOPT_WRITEDATA,&lineList);
-          }
-          if (curlCode == CURLE_OK)
-          {
-            curlCode = curl_easy_perform(curlHandle);
-          }
-          if (curlCode == CURLE_OK)
-          {
-            // find entry and check type
-            bool   foundFlag = FALSE;
-            String fileName  = String_new();
-            while (!StringList_isEmpty(&lineList) && !foundFlag)
-            {
-              String          line = StringList_removeFirst(&lineList,NULL);
-              FileTypes       type;
-              uint64          size;
-              uint64          timeModified;
-              uint32          userId,groupId;
-              FilePermissions permissions;
-              foundFlag =    parseFTPDirectoryLine(line,
-                                                   fileName,
-                                                   &type,
-                                                   &size,
-                                                   &timeModified,
-                                                   &userId,
-                                                   &groupId,
-                                                   &permissions
-                                                  )
-                          && String_equals(fileName,baseName);
-              if (foundFlag)
-              {
-                isFileFlag = (type == FILE_TYPE_FILE);
-              }
-              String_delete(line);
-            }
-            String_delete(fileName);
-          }
-          StringList_done(&lineList);
-
-          // free resources
-          String_delete(url);
-          String_delete(baseName);
-          String_delete(directoryPath);
-          (void)curl_easy_cleanup(curlHandle);
-        }
-
-        freeServer(serverId);
-        Configuration_doneFTPServerSettings(&ftpServer);
-      }
-    }
-  #else /* not HAVE_CURL || HAVE_FTP */
-    UNUSED_VARIABLE(storageInfo);
-    UNUSED_VARIABLE(archiveName);
-  #endif /* HAVE_CURL || HAVE_FTP */
-
-  return isFileFlag;
+  FileInfo fileInfo;
+  return    (StorageFTP_getFileInfo(&fileInfo,storageInfo,archiveName) == ERROR_NONE)
+         && (fileInfo.type == FILE_TYPE_FILE);
 }
+
+/***********************************************************************\
+* Name   : StorageFTP_isDirectory
+* Purpose: check if exists and is directory
+* Input  : storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff exists and is directory
+* Notes  : -
+\***********************************************************************/
 
 LOCAL bool StorageFTP_isDirectory(const StorageInfo *storageInfo, ConstString archiveName)
 {
@@ -1497,125 +1516,26 @@ LOCAL bool StorageFTP_isDirectory(const StorageInfo *storageInfo, ConstString ar
   assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_FTP);
   assert(!String_isEmpty(archiveName));
 
-  bool isDirectoryFlag = FALSE;
-
-  #if   defined(HAVE_CURL)
-    if (!String_isEmpty(storageInfo->storageSpecifier.hostName))
-    {
-      // get FTP server settings
-      FTPServer ftpServer;
-      uint serverId = Configuration_initFTPServerSettings(&ftpServer,storageInfo->storageSpecifier.hostName,storageInfo->jobOptions);
-      if (String_isEmpty(ftpServer.userName)) String_set(ftpServer.userName,storageInfo->storageSpecifier.userName);
-      if (String_isEmpty(ftpServer.userName)) String_setCString(ftpServer.userName,getenv("LOGNAME"));
-      if (String_isEmpty(ftpServer.userName)) String_setCString(ftpServer.userName,getenv("USER"));
-      if (Password_isEmpty(&ftpServer.password)) Password_set(&ftpServer.password,&storageInfo->storageSpecifier.password);
-
-      // allocate FTP server
-      if (allocateServer(serverId,SERVER_CONNECTION_PRIORITY_LOW,ALLOCATE_SERVER_TIMEOUT))
-      {
-        // open curl handle
-        CURL *curlHandle = curl_easy_init();
-        if (curlHandle != NULL)
-        {
-          // get directory, basename
-          String directoryPath = File_getDirectoryName(String_new(),archiveName);
-          String baseName      = File_getBaseName(String_new(),archiveName,TRUE);
-
-          // get URL
-          String  url = String_format(String_new(),"ftp://%S",storageInfo->storageSpecifier.hostName);
-          if (storageInfo->storageSpecifier.hostPort != 0) String_appendFormat(url,":%d",storageInfo->storageSpecifier.hostPort);
-          StringTokenizer nameTokenizer;
-          File_initSplitFileName(&nameTokenizer,directoryPath);
-          ConstString token;
-          while (File_getNextSplitFileName(&nameTokenizer,&token))
-          {
-            String_appendChar(url,'/');
-            String_append(url,token);
-          }
-          String_appendChar(url,'/');
-          File_doneSplitFileName(&nameTokenizer);
-
-          // set FTP connect
-          CURLcode curlCode = setFTPLogin(curlHandle,
-                                          ftpServer.userName,
-                                          &ftpServer.password,
-                                          FTP_TIMEOUT
-                                         );
-
-          // get directory list
-          StringList lineList;
-          StringList_init(&lineList);
-          if (curlCode == CURLE_OK)
-          {
-            curlCode = curl_easy_setopt(curlHandle,CURLOPT_URL,String_cString(url));
-          }
-          if (curlCode == CURLE_OK)
-          {
-            curlCode = curl_easy_setopt(curlHandle,CURLOPT_WRITEFUNCTION,curlFTPLineListCallback);
-          }
-          if (curlCode == CURLE_OK)
-          {
-            curlCode = curl_easy_setopt(curlHandle,CURLOPT_WRITEDATA,&lineList);
-          }
-          if (curlCode == CURLE_OK)
-          {
-            curlCode = curl_easy_perform(curlHandle);
-          }
-          if (curlCode == CURLE_OK)
-          {
-            // find entry and check type
-            bool   foundFlag = FALSE;
-            String fileName  = String_new();
-            while (!StringList_isEmpty(&lineList) && !foundFlag)
-            {
-              String          line = StringList_removeFirst(&lineList,NULL);
-              FileTypes       type;
-              uint64          size;
-              uint64          timeModified;
-              uint32          userId,groupId;
-              FilePermissions permissions;
-              foundFlag =    parseFTPDirectoryLine(line,
-                                                   fileName,
-                                                   &type,
-                                                   &size,
-                                                   &timeModified,
-                                                   &userId,
-                                                   &groupId,
-                                                   &permissions
-                                                  )
-                          && String_equals(fileName,baseName);
-              if (foundFlag)
-              {
-                isDirectoryFlag = (type == FILE_TYPE_DIRECTORY);
-              }
-              String_delete(line);
-            }
-            String_delete(fileName);
-          }
-          StringList_done(&lineList);
-
-          // free resources
-          String_delete(url);
-          String_delete(baseName);
-          String_delete(directoryPath);
-          (void)curl_easy_cleanup(curlHandle);
-        }
-
-        freeServer(serverId);
-        Configuration_doneFTPServerSettings(&ftpServer);
-      }
-    }
-  #else /* not HAVE_CURL || HAVE_FTP */
-    UNUSED_VARIABLE(storageInfo);
-    UNUSED_VARIABLE(archiveName);
-  #endif /* HAVE_CURL || HAVE_FTP */
-
-  return isDirectoryFlag;
+  FileInfo fileInfo;
+  return    (StorageFTP_getFileInfo(&fileInfo,storageInfo,archiveName) == ERROR_NONE)
+         && (fileInfo.type == FILE_TYPE_DIRECTORY);
 }
+
+/***********************************************************************\
+* Name   : StorageFTP_isReadable
+* Purpose: check if file exists and is readable
+* Input  : fileInfo    - file info variable
+*          storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff file exists and is readable
+* Notes  : -
+\***********************************************************************/
 
 LOCAL bool StorageFTP_isReadable(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_FTP);
   assert(!String_isEmpty(archiveName));
 
 //TODO: still not implemented
@@ -1625,9 +1545,21 @@ LOCAL bool StorageFTP_isReadable(const StorageInfo *storageInfo, ConstString arc
   return ERROR_STILL_NOT_IMPLEMENTED;
 }
 
+/***********************************************************************\
+* Name   : StorageFTP_isWritable
+* Purpose: check if file exists and is writable
+* Input  : fileInfo    - file info variable
+*          storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff file exists and is writable
+* Notes  : -
+\***********************************************************************/
+
 LOCAL bool StorageFTP_isWritable(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_FTP);
   assert(!String_isEmpty(archiveName));
 
 //TODO: still not implemented
@@ -1640,8 +1572,8 @@ LOCAL bool StorageFTP_isWritable(const StorageInfo *storageInfo, ConstString arc
 LOCAL Errors StorageFTP_getTmpName(String archiveName, const StorageInfo *storageInfo)
 {
   assert(archiveName != NULL);
-  assert(!String_isEmpty(archiveName));
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_FTP);
 
   UNUSED_VARIABLE(archiveName);
   UNUSED_VARIABLE(storageInfo);
@@ -2094,8 +2026,8 @@ LOCAL bool StorageFTP_eof(StorageHandle *storageHandle)
 {
   assert(storageHandle != NULL);
   assert(storageHandle->storageInfo != NULL);
-  assert(storageHandle->mode == STORAGE_MODE_READ);
   assert(storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_FTP);
+  assert(storageHandle->mode == STORAGE_MODE_READ);
 
   #if defined(HAVE_CURL) || defined(HAVE_FTP)
     return storageHandle->ftp.index >= storageHandle->ftp.size;
@@ -2115,8 +2047,8 @@ LOCAL Errors StorageFTP_read(StorageHandle *storageHandle,
 
   assert(storageHandle != NULL);
   assert(storageHandle->storageInfo != NULL);
-  assert(storageHandle->mode == STORAGE_MODE_READ);
   assert(storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_FTP);
+  assert(storageHandle->mode == STORAGE_MODE_READ);
   assert(buffer != NULL);
 
   error = ERROR_UNKNOWN;
@@ -2769,162 +2701,6 @@ LOCAL Errors StorageFTP_delete(StorageInfo *storageInfo,
       error = ERROR_FTP_SESSION_FAIL;
     }
   #else /* not HAVE_CURL || HAVE_FTP */
-    UNUSED_VARIABLE(storageInfo);
-    UNUSED_VARIABLE(archiveName);
-
-    error = ERROR_FUNCTION_NOT_SUPPORTED;
-  #endif /* HAVE_CURL || HAVE_FTP */
-  assert(error != ERROR_UNKNOWN);
-
-  return error;
-}
-
-/***********************************************************************\
-* Name   : StorageFTP_getFileInfo
-* Purpose: get storage file info
-* Input  : fileInfo    - file info variable
-*          storageInfo - storage info
-*          archiveName - archive name (can be NULL)
-* Output : fileInfo - file info
-* Return : ERROR_NONE or error code
-* Notes  : -
-\***********************************************************************/
-
-LOCAL Errors StorageFTP_getFileInfo(FileInfo          *fileInfo,
-                                    const StorageInfo *storageInfo,
-                                    ConstString       archiveName
-                                   )
-{
-  Errors error;
-
-  assert(fileInfo != NULL);
-  assert(storageInfo != NULL);
-  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_FTP);
-  assert(archiveName != NULL);
-
-  if (String_isEmpty(storageInfo->storageSpecifier.hostName))
-  {
-    return ERROR_NO_HOST_NAME;
-  }
-
-  memClear(fileInfo,sizeof(fileInfo));
-
-  error = ERROR_UNKNOWN;
-  #if   defined(HAVE_CURL)
-    // get FTP server settings
-    FTPServer ftpServer;
-    uint serverId = Configuration_initFTPServerSettings(&ftpServer,storageInfo->storageSpecifier.hostName,storageInfo->jobOptions);
-    if (String_isEmpty(ftpServer.userName)) String_set(ftpServer.userName,ftpServer.userName);
-    if (String_isEmpty(ftpServer.userName)) String_setCString(ftpServer.userName,getenv("LOGNAME"));
-    if (String_isEmpty(ftpServer.userName)) String_setCString(ftpServer.userName,getenv("USER"));
-    if (Password_isEmpty(&ftpServer.password)) Password_set(&ftpServer.password,&ftpServer.password);
-
-    // allocate FTP server
-    if (!allocateServer(serverId,SERVER_CONNECTION_PRIORITY_LOW,ALLOCATE_SERVER_TIMEOUT))
-    {
-      Configuration_doneFTPServerSettings(&ftpServer);
-      return ERROR_TOO_MANY_CONNECTIONS;
-    }
-
-    // open curl handle
-    CURL *curlHandle = curl_easy_init();
-    if (curlHandle == NULL)
-    {
-      freeServer(serverId);
-      Configuration_doneFTPServerSettings(&ftpServer);
-      return ERROR_FTP_SESSION_FAIL;
-    }
-
-    // get directory, basename
-    String directoryPath = File_getDirectoryName(String_new(),archiveName);
-    String baseName      = File_getBaseName(String_new(),archiveName,TRUE);
-
-    // get URL
-    String  url = String_format(String_new(),"ftp://%S",storageInfo->storageSpecifier.hostName);
-    if (storageInfo->storageSpecifier.hostPort != 0) String_appendFormat(url,":%d",storageInfo->storageSpecifier.hostPort);
-    StringTokenizer nameTokenizer;
-    File_initSplitFileName(&nameTokenizer,directoryPath);
-    ConstString token;
-    while (File_getNextSplitFileName(&nameTokenizer,&token))
-    {
-      String_appendChar(url,'/');
-      String_append(url,token);
-    }
-    String_appendChar(url,'/');
-    File_doneSplitFileName(&nameTokenizer);
-
-    // get file info
-    StringList lineList;
-    StringList_init(&lineList);
-    CURLcode curlCode;
-    curlCode = setFTPLogin(curlHandle,
-                           ftpServer.userName,
-                           &ftpServer.password,
-                           FTP_TIMEOUT
-                          );
-    if (curlCode == CURLE_OK)
-    {
-      curlCode = curl_easy_setopt(curlHandle,CURLOPT_URL,String_cString(url));
-    }
-    if (curlCode == CURLE_OK)
-    {
-      curlCode = curl_easy_setopt(curlHandle,CURLOPT_WRITEFUNCTION,curlFTPLineListCallback);
-    }
-    if (curlCode == CURLE_OK)
-    {
-      curlCode = curl_easy_setopt(curlHandle,CURLOPT_WRITEDATA,&lineList);
-    }
-    if (curlCode == CURLE_OK)
-    {
-      curlCode = curl_easy_perform(curlHandle);
-    }
-    if (curlCode == CURLE_OK)
-    {
-      curlCode = curl_easy_perform(curlHandle);
-    }
-    if (curlCode != CURLE_OK)
-    {
-      error = ERRORX_(FTP_SESSION_FAIL,0,"%s",curl_easy_strerror(curlCode));
-      StringList_done(&lineList);
-      String_delete(url);
-      String_delete(baseName);
-      String_delete(directoryPath);
-      (void)curl_easy_cleanup(curlHandle);
-      freeServer(serverId);
-      Configuration_doneFTPServerSettings(&ftpServer);
-      return error;
-    }
-    bool   done     = FALSE;
-    String fileName = String_new();
-    while (!StringList_isEmpty(&lineList) && !done)
-    {
-      String line = StringList_removeFirst(&lineList,NULL);
-      done =    parseFTPDirectoryLine(line,
-                                      fileName,
-                                      &fileInfo->type,
-                                      &fileInfo->size,
-                                      &fileInfo->timeModified,
-                                      &fileInfo->userId,
-                                      &fileInfo->groupId,
-                                      &fileInfo->permissions
-                                     )
-             && String_equals(fileName,baseName);
-      String_delete(line);
-    }
-    String_delete(fileName);
-    StringList_done(&lineList);
-
-    // free resources
-    String_delete(url);
-    String_delete(baseName);
-    String_delete(directoryPath);
-    (void)curl_easy_cleanup(curlHandle);
-    freeServer(serverId);
-    Configuration_doneFTPServerSettings(&ftpServer);
-
-    error = done ? ERROR_NONE : ERROR_FILE_NOT_FOUND_;
-  #else /* not HAVE_CURL || HAVE_FTP */
-    UNUSED_VARIABLE(fileInfo);
     UNUSED_VARIABLE(storageInfo);
     UNUSED_VARIABLE(archiveName);
 

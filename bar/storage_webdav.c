@@ -243,20 +243,23 @@ UNUSED_VARIABLE(privateKeyLength);
         curlCode = curl_easy_setopt(curlHandle,CURLOPT_PASSWORD,plainPassword);
       }
     }
-    struct curl_blob curlBLOB;
-    if (curlCode == CURLE_OK)
+    if (publicKeyData != NULL)
     {
-      curlBLOB.data  = (void*)publicKeyData;
-      curlBLOB.len   = publicKeyLength;
-      curlBLOB.flags = CURL_BLOB_COPY;
-      curlCode = curl_easy_setopt(curlHandle,CURLOPT_CAINFO_BLOB,&curlBLOB);
+      struct curl_blob curlBLOB;
+      if (curlCode == CURLE_OK)
+      {
+        curlBLOB.data  = (void*)publicKeyData;
+        curlBLOB.len   = publicKeyLength;
+        curlBLOB.flags = CURL_BLOB_COPY;
+        curlCode = curl_easy_setopt(curlHandle,CURLOPT_CAINFO_BLOB,&curlBLOB);
+      }
     }
-  // TODO: option
+    // TODO: option
     if (curlCode == CURLE_OK)
     {
       curlCode = curl_easy_setopt(curlHandle,CURLOPT_SSL_VERIFYPEER,0L);
     }
-  // TODO: option
+    // TODO: option
     if (curlCode == CURLE_OK)
     {
       curlCode = curl_easy_setopt(curlHandle,CURLOPT_SSL_VERIFYHOST,0L);
@@ -1268,7 +1271,7 @@ LOCAL Errors getFileInfo(FileInfo *fileInfo, CURL *curlHandle, ConstString url, 
     {
       curlCode = curl_easy_setopt(curlHandle,CURLOPT_CUSTOMREQUEST,"PROPFIND");
     }
-    struct curl_slist *curlSList = curl_slist_append(NULL,"Depth: 1");
+    struct curl_slist *curlSList = curl_slist_append(NULL,"Depth: 0");
     if (curlCode == CURLE_OK)
     {
       curlCode = curl_easy_setopt(curlHandle,CURLOPT_HTTPHEADER,curlSList);
@@ -2288,22 +2291,89 @@ LOCAL Errors StorageWebDAV_postProcess(const StorageInfo *storageInfo,
   return error;
 }
 
-LOCAL bool StorageWebDAV_exists(const StorageInfo *storageInfo, ConstString archiveName)
+/***********************************************************************\
+* Name   : StorageWebDAV_getFileInfo
+* Purpose: get storage file info
+* Input  : fileInfo    - file info variable
+*          storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : fileInfo - file info
+* Return : ERROR_NONE or error code
+* Notes  : -
+\***********************************************************************/
+
+LOCAL Errors StorageWebDAV_getFileInfo(FileInfo          *fileInfo,
+                                       const StorageInfo *storageInfo,
+                                       ConstString       archiveName
+                                      )
 {
+  assert(fileInfo != NULL);
   assert(storageInfo != NULL);
   assert(   (storageInfo->storageSpecifier.type == STORAGE_TYPE_WEBDAV)
          || (storageInfo->storageSpecifier.type == STORAGE_TYPE_WEBDAVS)
         );
-  assert(!String_isEmpty(archiveName));
+  assert(archiveName != NULL);
 
-  bool existsFlag = FALSE;
+  memClear(fileInfo,sizeof(fileInfo));
 
-  #if   defined(HAVE_CURL)
-    // open curl handle
-    CURL *curlHandle = curl_easy_init();
-    if (curlHandle == NULL)
+  Errors error = ERROR_NONE;
+
+  if (String_isEmpty(storageInfo->storageSpecifier.hostName))
+  {
+    error = ERROR_NO_HOST_NAME;
+  }
+
+  #ifdef HAVE_CURL
+    // get WebDAV server settings
+    uint         serverId = 0;
+    WebDAVServer webDAVServer;
+    switch (storageInfo->storageSpecifier.type)
     {
-      return ERROR_WEBDAV_SESSION_FAIL;
+      case STORAGE_TYPE_WEBDAV:
+        serverId = Configuration_initWebDAVServerSettings(&webDAVServer,storageInfo->storageSpecifier.hostName,storageInfo->jobOptions);
+        break;
+      case STORAGE_TYPE_WEBDAVS:
+        serverId = Configuration_initWebDAVSServerSettings(&webDAVServer,storageInfo->storageSpecifier.hostName,storageInfo->jobOptions);
+        break;
+      default:
+        #ifndef NDEBUG
+          HALT_INTERNAL_ERROR_UNHANDLED_SWITCH_CASE();
+        #endif /* NDEBUG */
+        break; // not reached
+    }
+
+    // allocate webDAV server
+    if (error == ERROR_NONE)
+    {
+      if (!allocateServer(serverId,SERVER_CONNECTION_PRIORITY_LOW,ALLOCATE_SERVER_TIMEOUT))
+      {
+        error = ERROR_TOO_MANY_CONNECTIONS;
+      }
+    }
+
+    // open curl handle
+    CURL *curlHandle = NULL;
+    if (error == ERROR_NONE)
+    {
+      curlHandle = curl_easy_init();
+      if (curlHandle == NULL)
+      {
+        error = ERROR_WEBDAV_SESSION_FAIL;
+      }
+    }
+
+    // init WebDAV login
+    if (error == ERROR_NONE)
+    {
+      error = setWebDAVLogin(curlHandle,
+                             storageInfo->storageSpecifier.userName,
+                             &storageInfo->storageSpecifier.password,
+                             webDAVServer.publicKey.data,
+                             webDAVServer.publicKey.length,
+                             webDAVServer.privateKey.data,
+                             webDAVServer.privateKey.length,
+                             WEBDAV_TIMEOUT
+                            );
     }
 
     // get URL
@@ -2313,40 +2383,60 @@ LOCAL bool StorageWebDAV_exists(const StorageInfo *storageInfo, ConstString arch
                               archiveName
                              );
 
-    Errors error;
-
-    // init WebDAV login
-    error = setWebDAVLogin(curlHandle,
-                           storageInfo->storageSpecifier.userName,
-                           &storageInfo->storageSpecifier.password,
-                           storageInfo->webdav.publicKey.data,
-                           storageInfo->webdav.publicKey.length,
-                           storageInfo->webdav.privateKey.data,
-                           storageInfo->webdav.privateKey.length,
-                           WEBDAV_TIMEOUT
-                          );
-    if (error != ERROR_NONE)
+    // get file info
+    if (error == ERROR_NONE)
     {
-      String_delete(url);
-      (void)curl_easy_cleanup(curlHandle);
-      return error;
+      error = getFileInfo(fileInfo,curlHandle,url,archiveName);
     }
-
-    // check if file/directory exists
-    FileInfo fileInfo;
-    existsFlag =    (getFileInfo(&fileInfo,curlHandle,url,archiveName) == ERROR_NONE)
-                 && (fileInfo.type != FILE_TYPE_NONE);
 
     // free resources
     String_delete(url);
-    (void)curl_easy_cleanup(curlHandle);
+    if (curlHandle != NULL) (void)curl_easy_cleanup(curlHandle);
+    freeServer(serverId);
+    Configuration_doneWebDAVServerSettings(&webDAVServer);
   #else /* not HAVE_CURL */
+    UNUSED_VARIABLE(fileInfo);
     UNUSED_VARIABLE(storageInfo);
     UNUSED_VARIABLE(archiveName);
-  #endif /* HAVE_CURL */
 
-  return existsFlag;
+    error = ERROR_FUNCTION_NOT_SUPPORTED;
+  #endif /* HAVE_CURL */
+  assert(error != ERROR_UNKNOWN);
+
+  return error;
 }
+
+/***********************************************************************\
+* Name   : StorageWebDAV_exists
+* Purpose: check if exists
+* Input  : storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff exists
+* Notes  : -
+\***********************************************************************/
+
+LOCAL bool StorageWebDAV_exists(const StorageInfo *storageInfo, ConstString archiveName)
+{
+  assert(storageInfo != NULL);
+  assert(   (storageInfo->storageSpecifier.type == STORAGE_TYPE_WEBDAV)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_WEBDAVS)
+        );
+  assert(!String_isEmpty(archiveName));
+
+  FileInfo fileInfo;
+  return (StorageWebDAV_getFileInfo(&fileInfo,storageInfo,archiveName) == ERROR_NONE);
+}
+
+/***********************************************************************\
+* Name   : StorageWebDAV_isFile
+* Purpose: check if exists and is file
+* Input  : storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff exists and is file
+* Notes  : -
+\***********************************************************************/
 
 LOCAL bool StorageWebDAV_isFile(const StorageInfo *storageInfo, ConstString archiveName)
 {
@@ -2356,49 +2446,20 @@ LOCAL bool StorageWebDAV_isFile(const StorageInfo *storageInfo, ConstString arch
         );
   assert(!String_isEmpty(archiveName));
 
-  bool isFileFlag = FALSE;
-
-  #if   defined(HAVE_CURL)
-    // open curl handle
-    CURL *curlHandle = curl_easy_init();
-    if (curlHandle != NULL)
-    {
-      // get URL
-      String url = getWebDAVURL(storageInfo->storageSpecifier.type,
-                                storageInfo->storageSpecifier.hostName,
-                                storageInfo->storageSpecifier.hostPort,
-                                archiveName
-                               );
-
-      // init WebDAV login
-      if (setWebDAVLogin(curlHandle,
-                         storageInfo->storageSpecifier.userName,
-                         &storageInfo->storageSpecifier.password,
-                         storageInfo->webdav.publicKey.data,
-                         storageInfo->webdav.publicKey.length,
-                         storageInfo->webdav.privateKey.data,
-                         storageInfo->webdav.privateKey.length,
-                         WEBDAV_TIMEOUT
-                        ) == ERROR_NONE
-         )
-      {
-        // check if file exists
-        FileInfo fileInfo;
-        isFileFlag =    (getFileInfo(&fileInfo,curlHandle,url,archiveName) == ERROR_NONE)
-                     && (fileInfo.type == FILE_TYPE_FILE);
-      }
-
-      // free resources
-      String_delete(url);
-      (void)curl_easy_cleanup(curlHandle);
-    }
-  #else /* not HAVE_CURL */
-    UNUSED_VARIABLE(storageInfo);
-    UNUSED_VARIABLE(archiveName);
-  #endif /* HAVE_CURL */
-
-  return isFileFlag;
+  FileInfo fileInfo;
+  return    (StorageWebDAV_getFileInfo(&fileInfo,storageInfo,archiveName) == ERROR_NONE)
+         && fileInfo.type == FILE_TYPE_FILE;
 }
+
+/***********************************************************************\
+* Name   : StorageWebDAV_isDirectory
+* Purpose: check if exists and is directory
+* Input  : storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff exists and is directory
+* Notes  : -
+\***********************************************************************/
 
 LOCAL bool StorageWebDAV_isDirectory(const StorageInfo *storageInfo, ConstString archiveName)
 {
@@ -2408,53 +2469,27 @@ LOCAL bool StorageWebDAV_isDirectory(const StorageInfo *storageInfo, ConstString
         );
   assert(!String_isEmpty(archiveName));
 
-  bool isDirectoryFlag = FALSE;
-
-  #if   defined(HAVE_CURL)
-    // open curl handle
-    CURL *curlHandle = curl_easy_init();
-    if (curlHandle != NULL)
-    {
-      // get URL
-      String url = getWebDAVURL(storageInfo->storageSpecifier.type,
-                                storageInfo->storageSpecifier.hostName,
-                                storageInfo->storageSpecifier.hostPort,
-                                archiveName
-                               );
-
-      // init WebDAV login
-      if (setWebDAVLogin(curlHandle,
-                         storageInfo->storageSpecifier.userName,
-                         &storageInfo->storageSpecifier.password,
-                         storageInfo->webdav.publicKey.data,
-                         storageInfo->webdav.publicKey.length,
-                         storageInfo->webdav.privateKey.data,
-                         storageInfo->webdav.privateKey.length,
-                         WEBDAV_TIMEOUT
-                        ) == ERROR_NONE
-         )
-      {
-        // check if directory exists
-        FileInfo fileInfo;
-        isDirectoryFlag =    (getFileInfo(&fileInfo,curlHandle,url,archiveName) == ERROR_NONE)
-                          && (fileInfo.type == FILE_TYPE_DIRECTORY);
-      }
-
-      // free resources
-      String_delete(url);
-      (void)curl_easy_cleanup(curlHandle);
-    }
-  #else /* not HAVE_CURL */
-    UNUSED_VARIABLE(storageInfo);
-    UNUSED_VARIABLE(archiveName);
-  #endif /* HAVE_CURL */
-
-  return isDirectoryFlag;
+  FileInfo fileInfo;
+  return    (StorageWebDAV_getFileInfo(&fileInfo,storageInfo,archiveName) == ERROR_NONE)
+         && (fileInfo.type == FILE_TYPE_DIRECTORY);
 }
+
+/***********************************************************************\
+* Name   : StorageWebDAV_isReadable
+* Purpose: check if file exists and is readable
+* Input  : storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff file exists and is readable
+* Notes  : -
+\***********************************************************************/
 
 LOCAL bool StorageWebDAV_isReadable(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(   (storageInfo->storageSpecifier.type == STORAGE_TYPE_WEBDAV)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_WEBDAVS)
+        );
   assert(!String_isEmpty(archiveName));
 
 //TODO: still not implemented
@@ -2464,9 +2499,23 @@ LOCAL bool StorageWebDAV_isReadable(const StorageInfo *storageInfo, ConstString 
   return FALSE;
 }
 
+/***********************************************************************\
+* Name   : StorageWebDAV_isWritable
+* Purpose: check if file exists and is writable
+* Input  : fileInfo    - file info variable
+*          storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff file exists and is writable
+* Notes  : -
+\***********************************************************************/
+
 LOCAL bool StorageWebDAV_isWritable(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(   (storageInfo->storageSpecifier.type == STORAGE_TYPE_WEBDAV)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_WEBDAVS)
+        );
   assert(!String_isEmpty(archiveName));
 
 //TODO: still not implemented
@@ -2479,8 +2528,10 @@ LOCAL bool StorageWebDAV_isWritable(const StorageInfo *storageInfo, ConstString 
 LOCAL Errors StorageWebDAV_getTmpName(String archiveName, const StorageInfo *storageInfo)
 {
   assert(archiveName != NULL);
-  assert(!String_isEmpty(archiveName));
   assert(storageInfo != NULL);
+  assert(   (storageInfo->storageSpecifier.type == STORAGE_TYPE_WEBDAV)
+         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_WEBDAVS)
+        );
 
   UNUSED_VARIABLE(archiveName);
   UNUSED_VARIABLE(storageInfo);
@@ -2506,6 +2557,8 @@ LOCAL Errors StorageWebDAV_create(StorageHandle *storageHandle,
 UNUSED_VARIABLE(forceFlag);
 
   #ifdef HAVE_CURL
+    Errors error = ERROR_NONE;
+
     // initialize variables
     storageHandle->webdav.curlMultiHandle      = NULL;
     storageHandle->webdav.curlHandle           = NULL;
@@ -2518,50 +2571,31 @@ UNUSED_VARIABLE(forceFlag);
     storageHandle->webdav.sendBuffer.data      = NULL;
     storageHandle->webdav.sendBuffer.index     = 0L;
     storageHandle->webdav.sendBuffer.length    = 0L;
-  #endif /* HAVE_CURL */
 
-  // check if file exists
-  if (   !forceFlag
-      && (storageHandle->storageInfo->jobOptions != NULL)
-      && (storageHandle->storageInfo->jobOptions->archiveFileMode != ARCHIVE_FILE_MODE_APPEND)
-      && (storageHandle->storageInfo->jobOptions->archiveFileMode != ARCHIVE_FILE_MODE_OVERWRITE)
-      && StorageWebDAV_exists(storageHandle->storageInfo,fileName)
-     )
-  {
-    return ERRORX_(FILE_EXISTS_,0,"%s",String_cString(fileName));
-  }
-
-  #ifdef HAVE_CURL
     // open curl handles
     storageHandle->webdav.curlMultiHandle = curl_multi_init();
     if (storageHandle->webdav.curlMultiHandle == NULL)
     {
-      return ERROR_WEBDAV_SESSION_FAIL;
+      error = ERROR_WEBDAV_SESSION_FAIL;
     }
     storageHandle->webdav.curlHandle = curl_easy_init();
     if (storageHandle->webdav.curlHandle == NULL)
     {
-      curl_multi_cleanup(storageHandle->webdav.curlMultiHandle);
-      return ERROR_WEBDAV_SESSION_FAIL;
+      error = ERROR_WEBDAV_SESSION_FAIL;
     }
 
-    Errors error;
-
     // init WebDAV login
-    error = setWebDAVLogin(storageHandle->webdav.curlHandle,
-                           storageHandle->storageInfo->storageSpecifier.userName,
-                           &storageHandle->storageInfo->storageSpecifier.password,
-                           storageHandle->storageInfo->webdav.publicKey.data,
-                           storageHandle->storageInfo->webdav.publicKey.length,
-                           storageHandle->storageInfo->webdav.privateKey.data,
-                           storageHandle->storageInfo->webdav.privateKey.length,
-                           WEBDAV_TIMEOUT
-                          );
-    if (error != ERROR_NONE)
+    if (error == ERROR_NONE)
     {
-      (void)curl_easy_cleanup(storageHandle->webdav.curlHandle);
-      (void)curl_multi_cleanup(storageHandle->webdav.curlMultiHandle);
-      return error;
+      error = setWebDAVLogin(storageHandle->webdav.curlHandle,
+                             storageHandle->storageInfo->storageSpecifier.userName,
+                             &storageHandle->storageInfo->storageSpecifier.password,
+                             storageHandle->storageInfo->webdav.publicKey.data,
+                             storageHandle->storageInfo->webdav.publicKey.length,
+                             storageHandle->storageInfo->webdav.privateKey.data,
+                             storageHandle->storageInfo->webdav.privateKey.length,
+                             WEBDAV_TIMEOUT
+                            );
     }
 
     // get directory name, base name
@@ -2569,11 +2603,11 @@ UNUSED_VARIABLE(forceFlag);
     String baseName      = File_getBaseName(String_new(),fileName,TRUE);
 
     // get base URL
-    String baseURL = getWebDAVURL(storageHandle->storageInfo->storageSpecifier.type,
-                                  storageHandle->storageInfo->storageSpecifier.hostName,
-                                  storageHandle->storageInfo->storageSpecifier.hostPort,
-                                  NULL
-                                 );
+    String url = getWebDAVURL(storageHandle->storageInfo->storageSpecifier.type,
+                              storageHandle->storageInfo->storageSpecifier.hostName,
+                              storageHandle->storageInfo->storageSpecifier.hostPort,
+                              NULL
+                             );
 
     // create directories if necessary
     if (!String_isEmpty(directoryName))
@@ -2585,45 +2619,25 @@ UNUSED_VARIABLE(forceFlag);
              && (error == ERROR_NONE)
             )
       {
-        String_appendChar(baseURL,'/');
-        String_append(baseURL,token);
+        String_appendChar(url,'/');
+        String_append(url,token);
 
         // check if sub-directory exists
         FileInfo fileInfo;
-        if (   (getFileInfo(&fileInfo,storageHandle->webdav.curlHandle,baseURL,directoryName) != ERROR_NONE)
+        if (   (getFileInfo(&fileInfo,storageHandle->webdav.curlHandle,url,directoryName) != ERROR_NONE)
             || (fileInfo.type != FILE_TYPE_DIRECTORY)
            )
         {
           // create sub-directory
-          error = makeDirectory(storageHandle->webdav.curlHandle,baseURL);
+          error = makeDirectory(storageHandle->webdav.curlHandle,url);
         }
       }
       File_doneSplitFileName(&stringTokenizer);
-      if (error != ERROR_NONE)
-      {
-        String_delete(baseName);
-        String_delete(directoryName);
-        String_delete(baseURL);
-        (void)curl_easy_cleanup(storageHandle->webdav.curlHandle);
-        (void)curl_multi_cleanup(storageHandle->webdav.curlMultiHandle);
-        return error;
-      }
     }
 
     // get URL
-#if 0
-    String_set(storageHandle->webdav.url,baseURL);
-    String_appendFormat(storageHandle->webdav.url,"/");
-    File_initSplitFileName(&stringTokenizer,directoryName);
-    while (File_getNextSplitFileName(&stringTokenizer,&token))
-    {
-      String_append(storageHandle->webdav.url,token);
-      String_appendChar(storageHandle->webdav.url,'/');
-    }
-    File_doneSplitFileName(&stringTokenizer);
-#endif
-    String_appendChar(baseURL,'/');
-    String_append(baseURL,baseName);
+    String_appendChar(url,'/');
+    String_append(url,baseName);
 
     // check to stop if exists/append/overwrite
     switch (storageHandle->storageInfo->jobOptions->archiveFileMode)
@@ -2631,14 +2645,9 @@ UNUSED_VARIABLE(forceFlag);
       case ARCHIVE_FILE_MODE_STOP:
         // check if file exists
         FileInfo fileInfo;
-        if (getFileInfo(&fileInfo,storageHandle->webdav.curlHandle,baseURL,fileName) == ERROR_NONE)
+        if (getFileInfo(&fileInfo,storageHandle->webdav.curlHandle,url,fileName) == ERROR_NONE)
         {
-          String_delete(baseName);
-          String_delete(directoryName);
-          String_delete(baseURL);
-          (void)curl_easy_cleanup(storageHandle->webdav.curlHandle);
-          (void)curl_multi_cleanup(storageHandle->webdav.curlMultiHandle);
-          return ERRORX_(FILE_EXISTS_,0,"%s",String_cString(fileName));
+          error = ERRORX_(FILE_EXISTS_,0,"%s",String_cString(fileName));
         }
         break;
       case ARCHIVE_FILE_MODE_RENAME:
@@ -2650,7 +2659,7 @@ HALT_INTERNAL_ERROR_STILL_NOT_IMPLEMENTED();
         break;
       case ARCHIVE_FILE_MODE_OVERWRITE:
         // try to delete existing file (ignore error)
-        (void)deleteFileDirectory(storageHandle->webdav.curlHandle,baseURL);
+        (void)deleteFileDirectory(storageHandle->webdav.curlHandle,url);
         break;
       #ifndef NDEBUG
         default:
@@ -2660,24 +2669,28 @@ HALT_INTERNAL_ERROR_STILL_NOT_IMPLEMENTED();
     }
 
     // init WebDAV upload
-    error = initUpload(storageHandle,baseURL,fileSize);
-    if (error != ERROR_NONE)
+    if (error == ERROR_NONE)
     {
-      error = getCurlHTTPResponseError(storageHandle->webdav.curlHandle,storageHandle->storageInfo->storageSpecifier.archiveName);
-      String_delete(baseName);
-      String_delete(directoryName);
-      String_delete(baseURL);
-      (void)curl_easy_cleanup(storageHandle->webdav.curlHandle);
-      (void)curl_multi_cleanup(storageHandle->webdav.curlMultiHandle);
-      return error;
+      error = initUpload(storageHandle,url,fileSize);
     }
 
     // free resources
     String_delete(baseName);
     String_delete(directoryName);
-    String_delete(baseURL);
+    String_delete(url);
+    if (error != ERROR_NONE)
+    {
+      if (storageHandle->webdav.curlMultiHandle != NULL)
+      {
+        (void)curl_multi_cleanup(storageHandle->webdav.curlMultiHandle);
+      }
+      if (storageHandle->webdav.curlHandle != NULL)
+      {
+        (void)curl_easy_cleanup(storageHandle->webdav.curlHandle);
+      }
+    }
 
-    return ERROR_NONE;
+    return error;
   #else /* not HAVE_CURL */
     UNUSED_VARIABLE(storageHandle);
     UNUSED_VARIABLE(fileName);
@@ -2699,6 +2712,8 @@ LOCAL Errors StorageWebDAV_open(StorageHandle *storageHandle,
   assert(!String_isEmpty(archiveName));
 
   #ifdef HAVE_CURL
+    Errors error = ERROR_NONE;
+
     // initialize variables
     storageHandle->webdav.curlMultiHandle      = NULL;
     storageHandle->webdav.curlHandle           = NULL;
@@ -2723,35 +2738,26 @@ LOCAL Errors StorageWebDAV_open(StorageHandle *storageHandle,
     storageHandle->webdav.curlMultiHandle = curl_multi_init();
     if (storageHandle->webdav.curlMultiHandle == NULL)
     {
-      free(storageHandle->webdav.receiveBuffer.data);
-      return ERROR_WEBDAV_SESSION_FAIL;
+      error = ERROR_WEBDAV_SESSION_FAIL;
     }
     storageHandle->webdav.curlHandle = curl_easy_init();
     if (storageHandle->webdav.curlHandle == NULL)
     {
-      (void)curl_multi_cleanup(storageHandle->webdav.curlMultiHandle);
-      free(storageHandle->webdav.receiveBuffer.data);
-      return ERROR_WEBDAV_SESSION_FAIL;
+      error = ERROR_WEBDAV_SESSION_FAIL;
     }
 
-    Errors error;
-
     // set WebDAV login
-    error = setWebDAVLogin(storageHandle->webdav.curlHandle,
-                           storageHandle->storageInfo->storageSpecifier.userName,
-                           &storageHandle->storageInfo->storageSpecifier.password,
-                           storageHandle->storageInfo->webdav.publicKey.data,
-                           storageHandle->storageInfo->webdav.publicKey.length,
-                           storageHandle->storageInfo->webdav.privateKey.data,
-                           storageHandle->storageInfo->webdav.privateKey.length,
-                           WEBDAV_TIMEOUT
-                          );
-    if (error != ERROR_NONE)
+    if (error == ERROR_NONE)
     {
-      (void)curl_easy_cleanup(storageHandle->webdav.curlHandle);
-      (void)curl_multi_cleanup(storageHandle->webdav.curlMultiHandle);
-      free(storageHandle->webdav.receiveBuffer.data);
-      return error;
+      error = setWebDAVLogin(storageHandle->webdav.curlHandle,
+                             storageHandle->storageInfo->storageSpecifier.userName,
+                             &storageHandle->storageInfo->storageSpecifier.password,
+                             storageHandle->storageInfo->webdav.publicKey.data,
+                             storageHandle->storageInfo->webdav.publicKey.length,
+                             storageHandle->storageInfo->webdav.privateKey.data,
+                             storageHandle->storageInfo->webdav.privateKey.length,
+                             WEBDAV_TIMEOUT
+                            );
     }
 
     // get base URL
@@ -2761,36 +2767,39 @@ LOCAL Errors StorageWebDAV_open(StorageHandle *storageHandle,
                               archiveName
                              );
 
-    // get file info
-    FileInfo fileInfo;
-    error = getFileInfo(&fileInfo,storageHandle->webdav.curlHandle,url,archiveName);
-    if (error != ERROR_NONE)
+    // get file size
+    if (error == ERROR_NONE)
     {
-      String_delete(url);
-      (void)curl_easy_cleanup(storageHandle->webdav.curlHandle);
-      (void)curl_multi_cleanup(storageHandle->webdav.curlMultiHandle);
-      free(storageHandle->webdav.receiveBuffer.data);
-      return error;
+      FileInfo fileInfo;
+      error = getFileInfo(&fileInfo,storageHandle->webdav.curlHandle,url,archiveName);
+      if (error == ERROR_NONE)
+      {
+        storageHandle->webdav.size = (int64)fileInfo.size;
+      }
     }
 
-    // get file size
-    storageHandle->webdav.size = (int64)fileInfo.size;
-
     // init WebDAV download
-    error = initDownload(storageHandle,url);
-    if (error != ERROR_NONE)
+    if (error == ERROR_NONE)
     {
-      String_delete(url);
-      (void)curl_easy_cleanup(storageHandle->webdav.curlHandle);
-      (void)curl_multi_cleanup(storageHandle->webdav.curlMultiHandle);
-      free(storageHandle->webdav.receiveBuffer.data);
-      return error;
+      error = initDownload(storageHandle,url);
     }
 
     // free resources
     String_delete(url);
+    if (error != ERROR_NONE)
+    {
+      if (storageHandle->webdav.curlMultiHandle != NULL)
+      {
+        (void)curl_multi_cleanup(storageHandle->webdav.curlMultiHandle);
+      }
+      if (storageHandle->webdav.curlHandle != NULL)
+      {
+        (void)curl_easy_cleanup(storageHandle->webdav.curlHandle);
+      }
+      free(storageHandle->webdav.receiveBuffer.data);
+    }
 
-    return ERROR_NONE;
+    return error;
   #else /* not HAVE_CURL */
     UNUSED_VARIABLE(storageHandle);
     UNUSED_VARIABLE(archiveName);
@@ -2812,7 +2821,10 @@ LOCAL void StorageWebDAV_close(StorageHandle *storageHandle)
 
     (void)curl_easy_cleanup(storageHandle->webdav.curlHandle);
     (void)curl_multi_cleanup(storageHandle->webdav.curlMultiHandle);
-    if (storageHandle->webdav.receiveBuffer.data != NULL) free(storageHandle->webdav.receiveBuffer.data);
+    if (storageHandle->webdav.receiveBuffer.data != NULL)
+    {
+      free(storageHandle->webdav.receiveBuffer.data);
+    }
   #else /* not HAVE_CURL */
     UNUSED_VARIABLE(storageHandle);
   #endif /* HAVE_CURL */
@@ -2822,10 +2834,10 @@ LOCAL bool StorageWebDAV_eof(StorageHandle *storageHandle)
 {
   assert(storageHandle != NULL);
   assert(storageHandle->storageInfo != NULL);
-  assert(storageHandle->mode == STORAGE_MODE_READ);
   assert(   (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_WEBDAV)
          || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_WEBDAVS)
         );
+  assert(storageHandle->mode == STORAGE_MODE_READ);
 
   #ifdef HAVE_CURL
     return    (storageHandle->webdav.size < 0)
@@ -2842,24 +2854,21 @@ LOCAL Errors StorageWebDAV_read(StorageHandle *storageHandle,
                                 ulong         *readBytes
                                )
 {
-  Errors error;
-
   assert(storageHandle != NULL);
   assert(storageHandle->storageInfo != NULL);
-  assert(storageHandle->mode == STORAGE_MODE_READ);
   assert(   (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_WEBDAV)
          || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_WEBDAVS)
         );
+  assert(storageHandle->mode == STORAGE_MODE_READ);
   assert(buffer != NULL);
 
-  if (readBytes != NULL) (*readBytes) = 0L;
-
-  error = ERROR_NONE;
   #ifdef HAVE_CURL
     assert(storageHandle->webdav.curlMultiHandle != NULL);
     assert(storageHandle->webdav.receiveBuffer.data != NULL);
 
-    error = ERROR_NONE;
+    if (readBytes != NULL) (*readBytes) = 0L;
+
+    Errors error = ERROR_NONE;
 
     while (   (bufferSize > 0L)
 //           && (storageHandle->webdav.index < storageHandle->webdav.size)
@@ -3001,16 +3010,16 @@ LOCAL Errors StorageWebDAV_read(StorageHandle *storageHandle,
         }
       }
     }
+
+    return error;
   #else /* not HAVE_CURL */
     UNUSED_VARIABLE(storageHandle);
     UNUSED_VARIABLE(buffer);
     UNUSED_VARIABLE(bufferSize);
     UNUSED_VARIABLE(readBytes);
 
-    error = ERROR_FUNCTION_NOT_SUPPORTED;
+    return ERROR_FUNCTION_NOT_SUPPORTED;
   #endif /* HAVE_CURL */
-
-  return error;
 }
 
 LOCAL Errors StorageWebDAV_write(StorageHandle *storageHandle,
@@ -3026,12 +3035,10 @@ LOCAL Errors StorageWebDAV_write(StorageHandle *storageHandle,
         );
   assert(buffer != NULL);
 
-  Errors error = ERROR_UNKNOWN;
-fprintf(stderr,"%s:%d: _\n",__FILE__,__LINE__);
   #ifdef HAVE_CURL
     assert(storageHandle->webdav.curlMultiHandle != NULL);
 
-    error = ERROR_NONE;
+    Errors error = ERROR_NONE;
 
     // try to get error message
     char errorBuffer[CURL_ERROR_SIZE];
@@ -3138,16 +3145,17 @@ fprintf(stderr,"%s:%d: _\n",__FILE__,__LINE__);
         }
       }
     }
+
+    assert(error != ERROR_UNKNOWN);
+
+    return error;
   #else /* not HAVE_CURL */
     UNUSED_VARIABLE(storageHandle);
     UNUSED_VARIABLE(buffer);
     UNUSED_VARIABLE(bufferLength);
 
-    error = ERROR_FUNCTION_NOT_SUPPORTED;
+    return ERROR_FUNCTION_NOT_SUPPORTED;
   #endif /* HAVE_CURL */
-  assert(error != ERROR_UNKNOWN);
-
-  return error;
 }
 
 LOCAL int64 StorageWebDAV_getSize(StorageHandle *storageHandle)
@@ -3158,23 +3166,20 @@ LOCAL int64 StorageWebDAV_getSize(StorageHandle *storageHandle)
          || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_WEBDAVS)
         );
 
-  uint64 size = 0LL;
   #ifdef HAVE_CURL
 // TODO: size==0 how to handle?
-    size = storageHandle->webdav.size;
+    return storageHandle->webdav.size;
   #else /* not HAVE_CURL */
     UNUSED_VARIABLE(storageHandle);
-  #endif /* HAVE_CURL */
 
-  return size;
+    return 0;
+  #endif /* HAVE_CURL */
 }
 
 LOCAL Errors StorageWebDAV_tell(StorageHandle *storageHandle,
                                 uint64        *offset
                                )
 {
-  Errors error;
-
   assert(storageHandle != NULL);
   assert(storageHandle->storageInfo != NULL);
   assert(   (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_WEBDAV)
@@ -3182,21 +3187,16 @@ LOCAL Errors StorageWebDAV_tell(StorageHandle *storageHandle,
         );
   assert(offset != NULL);
 
-  (*offset) = 0LL;
-
-  error = ERROR_UNKNOWN;
   #ifdef HAVE_CURL
     (*offset) = storageHandle->webdav.index;
-    error     = ERROR_NONE;
+
+    return ERROR_NONE;
   #else /* not HAVE_CURL */
     UNUSED_VARIABLE(storageHandle);
     UNUSED_VARIABLE(offset);
 
-    error = ERROR_FUNCTION_NOT_SUPPORTED;
+    return ERROR_FUNCTION_NOT_SUPPORTED;
   #endif /* HAVE_CURL */
-  assert(error != ERROR_UNKNOWN);
-
-  return error;
 }
 
 LOCAL Errors StorageWebDAV_seek(StorageHandle *storageHandle,
@@ -3209,11 +3209,10 @@ LOCAL Errors StorageWebDAV_seek(StorageHandle *storageHandle,
          || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_WEBDAVS)
         );
 
-  Errors error = ERROR_UNKNOWN;
   #ifdef HAVE_CURL
     assert(storageHandle->webdav.receiveBuffer.data != NULL);
 
-    error = ERROR_NONE;
+    Errors error = ERROR_NONE;
 
     if (   (offset >= storageHandle->webdav.receiveBuffer.offset)
         && (offset < storageHandle->webdav.receiveBuffer.offset+(uint64)storageHandle->webdav.receiveBuffer.length)
@@ -3272,15 +3271,16 @@ LOCAL Errors StorageWebDAV_seek(StorageHandle *storageHandle,
 
       storageHandle->webdav.index = offset;
     }
+
+    assert(error != ERROR_UNKNOWN);
+
+    return error;
   #else /* not HAVE_CURL */
     UNUSED_VARIABLE(storageHandle);
     UNUSED_VARIABLE(offset);
 
-    error = ERROR_FUNCTION_NOT_SUPPORTED;
+    return ERROR_FUNCTION_NOT_SUPPORTED;
   #endif /* HAVE_CURL */
-  assert(error != ERROR_UNKNOWN);
-
-  return error;
 }
 
 LOCAL Errors StorageWebDAV_rename(const StorageInfo *storageInfo,
@@ -3313,9 +3313,9 @@ LOCAL Errors StorageWebDAV_makeDirectory(const StorageInfo *storageInfo,
         );
   assert(!String_isEmpty(directoryName));
 
-  Errors error = ERROR_UNKNOWN;
-fprintf(stderr,"%s:%d: _\n",__FILE__,__LINE__);
   #ifdef HAVE_CURL
+    Errors error = ERROR_UNKNOWN;
+
     // initialize variables
     CURL *curlHandle = curl_easy_init();
     if (curlHandle != NULL)
@@ -3355,15 +3355,16 @@ fprintf(stderr,"%s:%d: _\n",__FILE__,__LINE__);
     {
       error = ERROR_WEBDAV_SESSION_FAIL;
     }
+
+    assert(error != ERROR_UNKNOWN);
+
+    return error;
   #else /* not HAVE_CURL */
     UNUSED_VARIABLE(storageInfo);
     UNUSED_VARIABLE(directoryName);
 
-    error = ERROR_FUNCTION_NOT_SUPPORTED;
+    return ERROR_FUNCTION_NOT_SUPPORTED;
   #endif /* HAVE_CURL */
-  assert(error != ERROR_UNKNOWN);
-
-  return error;
 }
 
 LOCAL Errors StorageWebDAV_delete(const StorageInfo *storageInfo,
@@ -3376,9 +3377,9 @@ LOCAL Errors StorageWebDAV_delete(const StorageInfo *storageInfo,
         );
   assert(!String_isEmpty(archiveName));
 
-  Errors error = ERROR_UNKNOWN;
-fprintf(stderr,"%s:%d: _\n",__FILE__,__LINE__);
   #ifdef HAVE_CURL
+    Errors error = ERROR_UNKNOWN;
+
     // initialize variables
     CURL *curlHandle = curl_easy_init();
     if (curlHandle != NULL)
@@ -3418,147 +3419,15 @@ fprintf(stderr,"%s:%d: _\n",__FILE__,__LINE__);
     {
       error = ERROR_WEBDAV_SESSION_FAIL;
     }
+    assert(error != ERROR_UNKNOWN);
+
+    return error;
   #else /* not HAVE_CURL */
     UNUSED_VARIABLE(storageInfo);
     UNUSED_VARIABLE(archiveName);
 
-    error = ERROR_FUNCTION_NOT_SUPPORTED;
+    return ERROR_FUNCTION_NOT_SUPPORTED;
   #endif /* HAVE_CURL */
-  assert(error != ERROR_UNKNOWN);
-
-  return error;
-}
-
-/***********************************************************************\
-* Name   : StorageWebDAV_getFileInfo
-* Purpose: get storage file info
-* Input  : fileInfo    - file info variable
-*          storageInfo - storage info
-*          archiveName - archive name (can be NULL)
-* Output : fileInfo - file info
-* Return : ERROR_NONE or error code
-* Notes  : -
-\***********************************************************************/
-
-LOCAL Errors StorageWebDAV_getFileInfo(FileInfo          *fileInfo,
-                                       const StorageInfo *storageInfo,
-                                       ConstString       archiveName
-                                      )
-{
-  assert(fileInfo != NULL);
-  assert(storageInfo != NULL);
-  assert(   (storageInfo->storageSpecifier.type == STORAGE_TYPE_WEBDAV)
-         || (storageInfo->storageSpecifier.type == STORAGE_TYPE_WEBDAVS)
-        );
-  assert(archiveName != NULL);
-
-  memClear(fileInfo,sizeof(fileInfo));
-
-  Errors error = ERROR_UNKNOWN;
-  #ifdef HAVE_CURL
-    // get WebDAV server settings
-    uint         serverId = 0;
-    WebDAVServer webDAVServer;
-    switch (storageInfo->storageSpecifier.type)
-    {
-      case STORAGE_TYPE_WEBDAV:
-        serverId = Configuration_initWebDAVServerSettings(&webDAVServer,storageInfo->storageSpecifier.hostName,storageInfo->jobOptions);
-        break;
-      case STORAGE_TYPE_WEBDAVS:
-        serverId = Configuration_initWebDAVSServerSettings(&webDAVServer,storageInfo->storageSpecifier.hostName,storageInfo->jobOptions);
-        break;
-      default:
-        #ifndef NDEBUG
-          HALT_INTERNAL_ERROR_UNHANDLED_SWITCH_CASE();
-        #endif /* NDEBUG */
-        break; // not reached
-    }
-    if (String_isEmpty(storageInfo->storageSpecifier.hostName))
-    {
-      Configuration_doneWebDAVServerSettings(&webDAVServer);
-      return ERROR_NO_HOST_NAME;
-    }
-
-    // allocate webDAV server
-    if (!allocateServer(serverId,SERVER_CONNECTION_PRIORITY_LOW,ALLOCATE_SERVER_TIMEOUT))
-    {
-      Configuration_doneWebDAVServerSettings(&webDAVServer);
-      return ERROR_TOO_MANY_CONNECTIONS;
-    }
-
-    // open curl handle
-    CURL *curlHandle = curl_easy_init();
-    if (curlHandle == NULL)
-    {
-      Configuration_doneWebDAVServerSettings(&webDAVServer);
-      error = ERROR_WEBDAV_SESSION_FAIL;
-    }
-
-    // init WebDAV login
-    error = setWebDAVLogin(curlHandle,
-                           storageInfo->storageSpecifier.userName,
-                           &storageInfo->storageSpecifier.password,
-                           webDAVServer.publicKey.data,
-                           webDAVServer.publicKey.length,
-                           webDAVServer.privateKey.data,
-                           webDAVServer.privateKey.length,
-                           WEBDAV_TIMEOUT
-                          );
-    if (error != ERROR_NONE)
-    {
-      (void)curl_easy_cleanup(curlHandle);
-      Configuration_doneWebDAVServerSettings(&webDAVServer);
-      return error;
-    }
-
-    // get URL
-    String url = getWebDAVURL(storageInfo->storageSpecifier.type,
-                              storageInfo->storageSpecifier.hostName,
-                              storageInfo->storageSpecifier.hostPort,
-                              archiveName
-                             );
-
-    // get file info
-    CURLcode curlCode;
-    curlCode = curl_easy_setopt(curlHandle,CURLOPT_URL,String_cString(url));
-    if (curlCode == CURLE_OK)
-    {
-      curlCode = curl_easy_setopt(curlHandle,CURLOPT_NOBODY,1L);
-    }
-    if (curlCode == CURLE_OK)
-    {
-#ifndef WERROR
-#warning INFO, HEAD?
-#endif
-      curlCode = curl_easy_setopt(curlHandle,CURLOPT_CUSTOMREQUEST,"INFO");
-    }
-    if (curlCode == CURLE_OK)
-    {
-      curlCode = curl_easy_perform(curlHandle);
-    }
-    if (curlCode == CURLE_OK)
-    {
-      error = ERROR_NONE;
-    }
-    else
-    {
-      error = ERRORX_(FILE_NOT_FOUND_,0,"%s",String_cString(url));
-    }
-
-    // free resources
-    String_delete(url);
-    (void)curl_easy_cleanup(curlHandle);
-    Configuration_doneWebDAVServerSettings(&webDAVServer);
-  #else /* not HAVE_CURL */
-    UNUSED_VARIABLE(fileInfo);
-    UNUSED_VARIABLE(storageInfo);
-    UNUSED_VARIABLE(archiveName);
-
-    error = ERROR_FUNCTION_NOT_SUPPORTED;
-  #endif /* HAVE_CURL */
-  assert(error != ERROR_UNKNOWN);
-
-  return error;
 }
 
 /*---------------------------------------------------------------------*/

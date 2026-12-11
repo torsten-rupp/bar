@@ -1824,11 +1824,12 @@ tests_storage_scp: \
           BAR_OPTIONS="$(TEST_OPTIONS) --compress-algorithm=none --crypt-algorithm=none --ssh-port=$(TEST_SCP_PORT) --ssh-login-name='$(TEST_SCP_LOGIN_NAME)' --ssh-password='$(TEST_SCP_PASSWORD)' --remote-bar-executable='$(shell $(READLINK) -f $(TEST_BAR))' --skip-unreadable --skip-verify-signatures --max-threads=1 $(OPTIONS)" \
           tests_file_operations_base \
           ;
+	# Note:limit to 4 threads due to ssh login limiations
 	$(MAKE) \
           BAR_STORAGE="scp://$(TEST_SCP_HOST)/intermediate" \
           BAR_FILE="test" \
           BAR_PATTERN="test" \
-          BAR_OPTIONS="$(TEST_OPTIONS) --compress-algorithm=none --crypt-algorithm=none --ssh-port=$(TEST_SCP_PORT) --ssh-login-name='$(TEST_SCP_LOGIN_NAME)' --ssh-password='$(TEST_SCP_PASSWORD)' --remote-bar-executable='$(shell $(READLINK) -f $(TEST_BAR))' --skip-unreadable --skip-verify-signatures $(OPTIONS)" \
+          BAR_OPTIONS="$(TEST_OPTIONS) --compress-algorithm=none --crypt-algorithm=none --ssh-port=$(TEST_SCP_PORT) --ssh-login-name='$(TEST_SCP_LOGIN_NAME)' --ssh-password='$(TEST_SCP_PASSWORD)' --remote-bar-executable='$(shell $(READLINK) -f $(TEST_BAR))' --skip-unreadable --skip-verify-signatures --max-threads=4 $(OPTIONS)" \
           tests_file_operations_base \
           ;
 	@# with keys
@@ -1839,11 +1840,12 @@ tests_storage_scp: \
           BAR_OPTIONS="$(TEST_OPTIONS) --compress-algorithm=none --crypt-algorithm=none --ssh-port=$(TEST_SCP_PORT) --ssh-public-key=$(TEST_SCP_PUBLIC_KEY) --ssh-private-key=$(TEST_SCP_PRIVATE_KEY) --ssh-login-name='$(TEST_SCP_LOGIN_NAME)' --ssh-password='$(TEST_SCP_PASSWORD)' --remote-bar-executable='$(shell $(READLINK) -f $(TEST_BAR))' --skip-unreadable --skip-verify-signatures --max-threads=1 $(OPTIONS)" \
           tests_file_operations_base \
           ;
+	# Note:limit to 4 threads due to ssh login limiations
 	$(MAKE) \
           BAR_STORAGE="scp://$(TEST_SCP_HOST)/intermediate" \
           BAR_FILE="test" \
           BAR_PATTERN="test" \
-          BAR_OPTIONS="$(TEST_OPTIONS) --compress-algorithm=none --crypt-algorithm=none --ssh-port=$(TEST_SCP_PORT) --ssh-public-key=$(TEST_SCP_PUBLIC_KEY) --ssh-private-key=$(TEST_SCP_PRIVATE_KEY) --ssh-login-name='$(TEST_SCP_LOGIN_NAME)' --ssh-password='$(TEST_SCP_PASSWORD)' --remote-bar-executable='$(shell $(READLINK) -f $(TEST_BAR))' --skip-unreadable --skip-verify-signatures $(OPTIONS)" \
+          BAR_OPTIONS="$(TEST_OPTIONS) --compress-algorithm=none --crypt-algorithm=none --ssh-port=$(TEST_SCP_PORT) --ssh-public-key=$(TEST_SCP_PUBLIC_KEY) --ssh-private-key=$(TEST_SCP_PRIVATE_KEY) --ssh-login-name='$(TEST_SCP_LOGIN_NAME)' --ssh-password='$(TEST_SCP_PASSWORD)' --remote-bar-executable='$(shell $(READLINK) -f $(TEST_BAR))' --skip-unreadable --skip-verify-signatures --max-threads=4 $(OPTIONS)" \
           tests_file_operations_base \
           ;
 
@@ -1872,21 +1874,23 @@ tests_storage_sftp: \
           BAR_STORAGE="sftp://$(TEST_SFTP_HOST)/intermediate" \
           BAR_FILE="test" \
           BAR_PATTERN="test*" \
-          BAR_OPTIONS="$(TEST_OPTIONS) --compress-algorithm=none --crypt-algorithm=none --ssh-port=$(TEST_SFTP_PORT) --ssh-login-name='$(TEST_SFTP_LOGIN_NAME)' --ssh-password='$(TEST_SFTP_PASSWORD)' --skip-unreadable --skip-verify-signatures --max-threads=1 --verbose=4 $(OPTIONS)" \
+          BAR_OPTIONS="$(TEST_OPTIONS) --compress-algorithm=none --crypt-algorithm=none --ssh-port=$(TEST_SFTP_PORT) --ssh-login-name='$(TEST_SFTP_LOGIN_NAME)' --ssh-password='$(TEST_SFTP_PASSWORD)' --skip-unreadable --skip-verify-signatures --max-threads=1 $(OPTIONS)" \
           tests_file_operations_base \
           ;
-	echo $(MAKE) \
-          BAR_STORAGE="sftp://$(TEST_SFTP_HOST)/intermediate" \
-          BAR_FILE="test" \
-          BAR_PATTERN="test*" \
-          BAR_OPTIONS="$(TEST_OPTIONS) --compress-algorithm=none --crypt-algorithm=none --ssh-port=$(TEST_SFTP_PORT) --ssh-login-name='$(TEST_SFTP_LOGIN_NAME)' --ssh-password='$(TEST_SFTP_PASSWORD)' --skip-unreadable --skip-verify-signatures $(OPTIONS)" \
-          tests_file_operations_base \
-          ;
+	# Note:limit to 4 threads due to ssh login limiations
 	$(MAKE) \
           BAR_STORAGE="sftp://$(TEST_SFTP_HOST)/intermediate" \
           BAR_FILE="test" \
           BAR_PATTERN="test*" \
-          BAR_OPTIONS="$(TEST_OPTIONS) --ssh-port=$(TEST_SFTP_PORT) --ssh-login-name='$(TEST_SFTP_LOGIN_NAME)' --ssh-password='$(TEST_SFTP_PASSWORD)' $(OPTIONS)" \
+          BAR_OPTIONS="$(TEST_OPTIONS) --compress-algorithm=none --crypt-algorithm=none --ssh-port=$(TEST_SFTP_PORT) --ssh-login-name='$(TEST_SFTP_LOGIN_NAME)' --ssh-password='$(TEST_SFTP_PASSWORD)' --skip-unreadable --skip-verify-signatures --max-threads==4 $(OPTIONS)" \
+          tests_file_operations_base \
+          ;
+	# Note:limit to 4 threads due to ssh login limiations
+	$(MAKE) \
+          BAR_STORAGE="sftp://$(TEST_SFTP_HOST)/intermediate" \
+          BAR_FILE="test" \
+          BAR_PATTERN="test*" \
+          BAR_OPTIONS="$(TEST_OPTIONS) --ssh-port=$(TEST_SFTP_PORT) --ssh-login-name='$(TEST_SFTP_LOGIN_NAME)' --ssh-password='$(TEST_SFTP_PASSWORD)' --max-threads==4 $(OPTIONS)" \
           tests_directory_operations \
           ;
 	@# with keys
@@ -1897,18 +1901,20 @@ tests_storage_sftp: \
           BAR_OPTIONS="$(TEST_OPTIONS) --compress-algorithm=none --crypt-algorithm=none --ssh-port=$(TEST_SFTP_PORT) --ssh-public-key=$(TEST_SFTP_PUBLIC_KEY) --ssh-private-key=$(TEST_SFTP_PRIVATE_KEY) --ssh-login-name='$(TEST_SFTP_LOGIN_NAME)' --ssh-password='$(TEST_SFTP_PASSWORD)' --skip-unreadable --skip-verify-signatures --max-threads=1 $(OPTIONS)" \
           tests_file_operations_base \
           ;
-	echo $(MAKE) \
-          BAR_STORAGE="sftp://$(TEST_SFTP_HOST)/intermediate" \
-          BAR_FILE="test" \
-          BAR_PATTERN="test*" \
-          BAR_OPTIONS="$(TEST_OPTIONS) --compress-algorithm=none --crypt-algorithm=none --ssh-port=$(TEST_SFTP_PORT) --ssh-public-key=$(TEST_SFTP_PUBLIC_KEY) --ssh-private-key=$(TEST_SFTP_PRIVATE_KEY) --ssh-login-name='$(TEST_SFTP_LOGIN_NAME)' --ssh-password='$(TEST_SFTP_PASSWORD)' --skip-unreadable --skip-verify-signatures $(OPTIONS)" \
-          tests_file_operations_base \
-          ;
+	# Note:limit to 4 threads due to ssh login limiations
 	$(MAKE) \
           BAR_STORAGE="sftp://$(TEST_SFTP_HOST)/intermediate" \
           BAR_FILE="test" \
           BAR_PATTERN="test*" \
-          BAR_OPTIONS="$(TEST_OPTIONS) --ssh-port=$(TEST_SFTP_PORT) --ssh-public-key=$(TEST_SFTP_PUBLIC_KEY) --ssh-private-key=$(TEST_SFTP_PRIVATE_KEY) --ssh-login-name='$(TEST_SFTP_LOGIN_NAME)' --ssh-password='$(TEST_SFTP_PASSWORD)' $(OPTIONS)" \
+          BAR_OPTIONS="$(TEST_OPTIONS) --compress-algorithm=none --crypt-algorithm=none --ssh-port=$(TEST_SFTP_PORT) --ssh-public-key=$(TEST_SFTP_PUBLIC_KEY) --ssh-private-key=$(TEST_SFTP_PRIVATE_KEY) --ssh-login-name='$(TEST_SFTP_LOGIN_NAME)' --ssh-password='$(TEST_SFTP_PASSWORD)' --skip-unreadable --skip-verify-signatures --max-threads==4 $(OPTIONS)" \
+          tests_file_operations_base \
+          ;
+	# Note:limit to 4 threads due to ssh login limiations
+	$(MAKE) \
+          BAR_STORAGE="sftp://$(TEST_SFTP_HOST)/intermediate" \
+          BAR_FILE="test" \
+          BAR_PATTERN="test*" \
+          BAR_OPTIONS="$(TEST_OPTIONS) --ssh-port=$(TEST_SFTP_PORT) --ssh-public-key=$(TEST_SFTP_PUBLIC_KEY) --ssh-private-key=$(TEST_SFTP_PRIVATE_KEY) --ssh-login-name='$(TEST_SFTP_LOGIN_NAME)' --ssh-password='$(TEST_SFTP_PASSWORD)' --max-threads==4 $(OPTIONS)" \
           tests_directory_operations \
           ;
 
@@ -1937,18 +1943,20 @@ tests_storage_webdav: \
           BAR_OPTIONS="$(TEST_OPTIONS) --compress-algorithm=none --crypt-algorithm=none --webdav-login-name='$(TEST_WEBDAV_LOGIN_NAME)' --webdav-password='$(TEST_WEBDAV_PASSWORD)' --skip-unreadable --skip-verify-signatures --max-threads=1 $(OPTIONS)" \
           tests_file_operations_base \
           ;
-	echo $(MAKE) \
-          BAR_STORAGE="webdav://$(TEST_WEBDAV_HOST)/intermediate" \
-          BAR_FILE="test" \
-          BAR_PATTERN="test*" \
-          BAR_OPTIONS="$(TEST_OPTIONS) --compress-algorithm=none --crypt-algorithm=none --webdav-login-name='$(TEST_WEBDAV_LOGIN_NAME)' --webdav-password='$(TEST_WEBDAV_PASSWORD)' --skip-unreadable --skip-verify-signatures $(OPTIONS)" \
-          tests_file_operations_base \
-          ;
+	# Note:limit to 4 threads due to webserver login limiations
 	$(MAKE) \
           BAR_STORAGE="webdav://$(TEST_WEBDAV_HOST)/intermediate" \
           BAR_FILE="test" \
           BAR_PATTERN="test*" \
-          BAR_OPTIONS="$(TEST_OPTIONS) --webdav-login-name='$(TEST_WEBDAV_LOGIN_NAME)' --webdav-password='$(TEST_WEBDAV_PASSWORD)' $(OPTIONS)" \
+          BAR_OPTIONS="$(TEST_OPTIONS) --compress-algorithm=none --crypt-algorithm=none --webdav-login-name='$(TEST_WEBDAV_LOGIN_NAME)' --webdav-password='$(TEST_WEBDAV_PASSWORD)' --skip-unreadable --skip-verify-signatures --max-threads=4 $(OPTIONS)" \
+          tests_file_operations_base \
+          ;
+	# Note:limit to 4 threads due to webserver login limiations
+	$(MAKE) \
+          BAR_STORAGE="webdav://$(TEST_WEBDAV_HOST)/intermediate" \
+          BAR_FILE="test" \
+          BAR_PATTERN="test*" \
+          BAR_OPTIONS="$(TEST_OPTIONS) --webdav-login-name='$(TEST_WEBDAV_LOGIN_NAME)' --webdav-password='$(TEST_WEBDAV_PASSWORD)' --max-threads=4 $(OPTIONS)" \
           tests_directory_operations \
           ;
 
@@ -1977,7 +1985,7 @@ tests_storage_webdavs: \
           BAR_OPTIONS="$(TEST_OPTIONS) --compress-algorithm=none --crypt-algorithm=none --webdav-login-name='$(TEST_WEBDAV_LOGIN_NAME)' --webdav-password='$(TEST_WEBDAV_PASSWORD)' --skip-unreadable --skip-verify-signatures --max-threads=1 $(OPTIONS)" \
           tests_file_operations_base \
           ;
-	echo $(MAKE) \
+	$(MAKE) \
           BAR_STORAGE="webdavs://$(TEST_WEBDAV_HOST)/intermediate" \
           BAR_FILE="test" \
           BAR_PATTERN="test*" \

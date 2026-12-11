@@ -771,12 +771,82 @@ LOCAL Errors StorageSFTP_postProcess(const StorageInfo *storageInfo,
 }
 
 /***********************************************************************\
-* Name   : Storage_exists
-* Purpose: check if storage file exists
+* Name   : StorageWebSFTP_getFileInfo
+* Purpose: get storage file info
+* Input  : fileInfo    - file info variable
+*          storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : fileInfo - file info
+* Return : ERROR_NONE or error code
+* Notes  : -
+\***********************************************************************/
+
+LOCAL Errors StorageSFTP_getFileInfo(FileInfo    *fileInfo,
+                                     StorageInfo *storageInfo,
+                                     ConstString archiveName
+                                    )
+{
+  assert(fileInfo != NULL);
+  assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SFTP);
+  assert(archiveName != NULL);
+
+  memClear(fileInfo,sizeof(FileInfo));
+
+  Errors error = ERROR_UNKNOWN;
+  #ifdef HAVE_SSH2
+    {
+      SocketHandle socketHandle;
+      error = Network_connect(&socketHandle,
+                              SOCKET_TYPE_SSH,
+                              storageInfo->storageSpecifier.hostName,
+                              storageInfo->storageSpecifier.hostPort,
+                              storageInfo->storageSpecifier.userName,
+                              &storageInfo->storageSpecifier.password,
+                              NULL,  // caData
+                              0,     // caLength
+                              NULL,  // certData
+                              0,     // certLength
+                              storageInfo->sftp.publicKey.data,
+                              storageInfo->sftp.publicKey.length,
+                              storageInfo->sftp.privateKey.data,
+                              storageInfo->sftp.privateKey.length,
+                                SOCKET_FLAG_NONE
+                              | ((globalOptions.verboseLevel >= 5) ? SOCKET_FLAG_VERBOSE1 : 0)
+                              | ((globalOptions.verboseLevel >= 6) ? SOCKET_FLAG_VERBOSE2 : 0),
+                              30*MS_PER_SECOND
+                             );
+      if (error == ERROR_NONE)
+      {
+        libssh2_session_set_timeout(Network_getSSHSession(&socketHandle),READ_TIMEOUT);
+
+        error = sftpStat(&socketHandle,
+                         archiveName,
+                         fileInfo
+                        );
+
+        Network_disconnect(&socketHandle);
+      }
+    }
+  #else /* not HAVE_SSH2 */
+    UNUSED_VARIABLE(fileInfo);
+    UNUSED_VARIABLE(storageInfo);
+    UNUSED_VARIABLE(archiveName);
+
+    error = ERROR_FUNCTION_NOT_SUPPORTED;
+  #endif /* HAVE_SSH2 */
+  assert(error != ERROR_UNKNOWN);
+
+  return error;
+}
+
+/***********************************************************************\
+* Name   : StorageSFTP_exists
+* Purpose: check if exists
 * Input  : storageInfo - storage info
 *          archiveName - archive name (can be NULL)
 * Output : -
-* Return : TRUE iff storage file exists
+* Return : TRUE iff exists
 * Notes  : -
 \***********************************************************************/
 
@@ -787,49 +857,8 @@ LOCAL bool StorageSFTP_exists(StorageInfo *storageInfo,
   assert(storageInfo != NULL);
   assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SFTP);
 
-  bool existsFlag = FALSE;
-
-  #ifdef HAVE_SSH2
-    Errors error;
-
-    SocketHandle socketHandle;
-    error = Network_connect(&socketHandle,
-                            SOCKET_TYPE_SSH,
-                            storageInfo->storageSpecifier.hostName,
-                            storageInfo->storageSpecifier.hostPort,
-                            storageInfo->storageSpecifier.userName,
-                            &storageInfo->storageSpecifier.password,
-                            NULL,  // caData
-                            0,     // caLength
-                            NULL,  // certData
-                            0,     // certLength
-                            storageInfo->sftp.publicKey.data,
-                            storageInfo->sftp.publicKey.length,
-                            storageInfo->sftp.privateKey.data,
-                            storageInfo->sftp.privateKey.length,
-                              SOCKET_FLAG_NONE
-                            | ((globalOptions.verboseLevel >= 5) ? SOCKET_FLAG_VERBOSE1 : 0)
-                            | ((globalOptions.verboseLevel >= 6) ? SOCKET_FLAG_VERBOSE2 : 0),
-                            30*MS_PER_SECOND
-                           );
-    if (error == ERROR_NONE)
-    {
-      libssh2_session_set_timeout(Network_getSSHSession(&socketHandle),READ_TIMEOUT);
-
-      existsFlag = (sftpStat(&socketHandle,
-                             archiveName,
-                             NULL
-                            ) == ERROR_NONE
-                   );
-
-      Network_disconnect(&socketHandle);
-    }
-  #else /* not HAVE_SSH2 */
-    UNUSED_VARIABLE(storageInfo);
-    UNUSED_VARIABLE(archiveName);
-  #endif /* HAVE_SSH2 */
-
-  return existsFlag;
+  FileInfo fileInfo;
+  return (StorageSFTP_getFileInfo(&fileInfo,storageInfo,archiveName) == ERROR_NONE);
 }
 
 /***********************************************************************\
@@ -849,50 +878,9 @@ LOCAL bool StorageSFTP_isFile(StorageInfo *storageInfo,
   assert(storageInfo != NULL);
   assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SFTP);
 
-  bool isFileFlag = FALSE;
-
-  #ifdef HAVE_SSH2
-    SocketHandle socketHandle;
-    if (Network_connect(&socketHandle,
-                        SOCKET_TYPE_SSH,
-                        storageInfo->storageSpecifier.hostName,
-                        storageInfo->storageSpecifier.hostPort,
-                        storageInfo->storageSpecifier.userName,
-                        &storageInfo->storageSpecifier.password,
-                        NULL,  // caData
-                        0,     // caLength
-                        NULL,  // certData
-                        0,     // certLength
-                        storageInfo->sftp.publicKey.data,
-                        storageInfo->sftp.publicKey.length,
-                        storageInfo->sftp.privateKey.data,
-                        storageInfo->sftp.privateKey.length,
-                          SOCKET_FLAG_NONE
-                        | ((globalOptions.verboseLevel >= 5) ? SOCKET_FLAG_VERBOSE1 : 0)
-                        | ((globalOptions.verboseLevel >= 6) ? SOCKET_FLAG_VERBOSE2 : 0),
-                        30*MS_PER_SECOND
-                       ) == ERROR_NONE
-       )
-    {
-      libssh2_session_set_timeout(Network_getSSHSession(&socketHandle),READ_TIMEOUT);
-
-      FileInfo fileInfo;
-      isFileFlag = (   (sftpStat(&socketHandle,
-                                 archiveName,
-                                 &fileInfo
-                                ) == ERROR_NONE
-                       )
-                    && (fileInfo.type == FILE_TYPE_FILE)
-                   );
-
-      Network_disconnect(&socketHandle);
-    }
-  #else /* not HAVE_SSH2 */
-    UNUSED_VARIABLE(storageInfo);
-    UNUSED_VARIABLE(archiveName);
-  #endif /* HAVE_SSH2 */
-
-  return isFileFlag;
+  FileInfo fileInfo;
+  return    (StorageSFTP_getFileInfo(&fileInfo,storageInfo,archiveName) == ERROR_NONE)
+         && fileInfo.type == FILE_TYPE_FILE;
 }
 
 /***********************************************************************\
@@ -912,52 +900,9 @@ LOCAL bool StorageSFTP_isDirectory(StorageInfo *storageInfo,
   assert(storageInfo != NULL);
   assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SFTP);
 
-  bool isDirectoryFlag = FALSE;
-
-  #ifdef HAVE_SSH2
-    Errors error;
-
-    SocketHandle socketHandle;
-    error = Network_connect(&socketHandle,
-                            SOCKET_TYPE_SSH,
-                            storageInfo->storageSpecifier.hostName,
-                            storageInfo->storageSpecifier.hostPort,
-                            storageInfo->storageSpecifier.userName,
-                            &storageInfo->storageSpecifier.password,
-                            NULL,  // caData
-                            0,     // caLength
-                            NULL,  // certData
-                            0,     // certLength
-                            storageInfo->sftp.publicKey.data,
-                            storageInfo->sftp.publicKey.length,
-                            storageInfo->sftp.privateKey.data,
-                            storageInfo->sftp.privateKey.length,
-                              SOCKET_FLAG_NONE
-                            | ((globalOptions.verboseLevel >= 5) ? SOCKET_FLAG_VERBOSE1 : 0)
-                            | ((globalOptions.verboseLevel >= 6) ? SOCKET_FLAG_VERBOSE2 : 0),
-                            30*MS_PER_SECOND
-                           );
-    if (error == ERROR_NONE)
-    {
-      libssh2_session_set_timeout(Network_getSSHSession(&socketHandle),READ_TIMEOUT);
-
-      FileInfo fileInfo;
-      isDirectoryFlag = (   (sftpStat(&socketHandle,
-                                      archiveName,
-                                      &fileInfo
-                                     ) == ERROR_NONE
-                            )
-                         && (fileInfo.type == FILE_TYPE_DIRECTORY)
-                        );
-
-      Network_disconnect(&socketHandle);
-    }
-  #else /* not HAVE_SSH2 */
-    UNUSED_VARIABLE(storageInfo);
-    UNUSED_VARIABLE(archiveName);
-  #endif /* HAVE_SSH2 */
-
-  return isDirectoryFlag;
+  FileInfo fileInfo;
+  return    (StorageSFTP_getFileInfo(&fileInfo,storageInfo,archiveName) == ERROR_NONE)
+         && (fileInfo.type == FILE_TYPE_DIRECTORY);
 }
 
 /***********************************************************************\
@@ -974,6 +919,7 @@ LOCAL bool StorageSFTP_isDirectory(StorageInfo *storageInfo,
 LOCAL bool StorageSFTP_isReadable(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SFTP);
   assert(!String_isEmpty(archiveName));
 
 //TODO: still not implemented
@@ -984,7 +930,7 @@ LOCAL bool StorageSFTP_isReadable(const StorageInfo *storageInfo, ConstString ar
 }
 
 /***********************************************************************\
-* Name   : Storage_isWritable
+* Name   : StorageSFTP_isWritable
 * Purpose: check if storage file exists and is writable
 * Input  : storageInfo - storage info
 *          archiveName - archive name (can be NULL)
@@ -997,6 +943,7 @@ LOCAL bool StorageSFTP_isReadable(const StorageInfo *storageInfo, ConstString ar
 LOCAL bool StorageSFTP_isWritable(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SFTP);
   assert(!String_isEmpty(archiveName));
 
 //TODO: still not implemented
@@ -1019,8 +966,8 @@ LOCAL bool StorageSFTP_isWritable(const StorageInfo *storageInfo, ConstString ar
 LOCAL Errors StorageSFTP_getTmpName(String archiveName, const StorageInfo *storageInfo)
 {
   assert(archiveName != NULL);
-  assert(!String_isEmpty(archiveName));
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SFTP);
 
   UNUSED_VARIABLE(archiveName);
   UNUSED_VARIABLE(storageInfo);
@@ -1429,8 +1376,8 @@ LOCAL bool StorageSFTP_eof(StorageHandle *storageHandle)
 {
   assert(storageHandle != NULL);
   assert(storageHandle->storageInfo != NULL);
-  assert(storageHandle->mode == STORAGE_MODE_READ);
   assert(storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_SFTP);
+  assert(storageHandle->mode == STORAGE_MODE_READ);
 
   #ifdef HAVE_SSH2
     return storageHandle->sftp.index >= storageHandle->sftp.size;
@@ -1461,8 +1408,8 @@ LOCAL Errors StorageSFTP_read(StorageHandle *storageHandle,
 {
   assert(storageHandle != NULL);
   assert(storageHandle->storageInfo != NULL);
-  assert(storageHandle->mode == STORAGE_MODE_READ);
   assert(storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_SFTP);
+  assert(storageHandle->mode == STORAGE_MODE_READ);
   assert(buffer != NULL);
 
   if (readBytes != NULL) (*readBytes) = 0L;
@@ -2003,76 +1950,6 @@ LOCAL Errors StorageSFTP_delete(StorageInfo *storageInfo,
       Network_disconnect(&socketHandle);
     }
   #else /* not HAVE_SSH2 */
-    UNUSED_VARIABLE(storageInfo);
-    UNUSED_VARIABLE(archiveName);
-
-    error = ERROR_FUNCTION_NOT_SUPPORTED;
-  #endif /* HAVE_SSH2 */
-  assert(error != ERROR_UNKNOWN);
-
-  return error;
-}
-
-/***********************************************************************\
-* Name   : StorageSFTP_getFileInfo
-* Purpose: get storage file info
-* Input  : fileInfo    - file info variable
-*          storageInfo - storage info
-*          archiveName - archive name (can be NULL)
-* Output : fileInfo - file info
-* Return : ERROR_NONE or error code
-* Notes  : -
-\***********************************************************************/
-
-LOCAL Errors StorageSFTP_getFileInfo(FileInfo    *fileInfo,
-                                     StorageInfo *storageInfo,
-                                     ConstString archiveName
-                                    )
-{
-  assert(fileInfo != NULL);
-  assert(storageInfo != NULL);
-  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_SFTP);
-  assert(archiveName != NULL);
-
-  memClear(fileInfo,sizeof(FileInfo));
-
-  Errors error = ERROR_UNKNOWN;
-  #ifdef HAVE_SSH2
-    {
-      SocketHandle socketHandle;
-      error = Network_connect(&socketHandle,
-                              SOCKET_TYPE_SSH,
-                              storageInfo->storageSpecifier.hostName,
-                              storageInfo->storageSpecifier.hostPort,
-                              storageInfo->storageSpecifier.userName,
-                              &storageInfo->storageSpecifier.password,
-                              NULL,  // caData
-                              0,     // caLength
-                              NULL,  // certData
-                              0,     // certLength
-                              storageInfo->sftp.publicKey.data,
-                              storageInfo->sftp.publicKey.length,
-                              storageInfo->sftp.privateKey.data,
-                              storageInfo->sftp.privateKey.length,
-                                SOCKET_FLAG_NONE
-                              | ((globalOptions.verboseLevel >= 5) ? SOCKET_FLAG_VERBOSE1 : 0)
-                              | ((globalOptions.verboseLevel >= 6) ? SOCKET_FLAG_VERBOSE2 : 0),
-                              30*MS_PER_SECOND
-                             );
-      if (error == ERROR_NONE)
-      {
-        libssh2_session_set_timeout(Network_getSSHSession(&socketHandle),READ_TIMEOUT);
-
-        error = sftpStat(&socketHandle,
-                         archiveName,
-                         fileInfo
-                        );
-
-        Network_disconnect(&socketHandle);
-      }
-    }
-  #else /* not HAVE_SSH2 */
-    UNUSED_VARIABLE(fileInfo);
     UNUSED_VARIABLE(storageInfo);
     UNUSED_VARIABLE(archiveName);
 

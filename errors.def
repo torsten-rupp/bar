@@ -90,7 +90,13 @@ ERROR NETWORK_EXECUTE_FAIL             TR("execute command failed")
 ERROR NETWORK_TIMEOUT_SEND             TR("timeout send data")
 ERROR NETWORK_TIMEOUT_RECEIVE          TR("timeout receive data")
 ERROR NO_RESPONSE                      TR("no response from remote")
-ERROR INVALID_RESPONSE                 TR("invalid response from remote")
+ERROR INVALID_RESPONSE
+  stringSet(errorText,sizeof(errorText),TR("invalid response from remote"));
+  if (!stringIsEmpty(ERROR_DATA))
+  {
+    stringAppendFormat(errorText,sizeof(errorText),": %s",ERROR_DATA);
+  }
+
 ERROR BAD_REQUEST                      TR("bad request")
 
 // --- TLS/SSL ----------------------------------------------------------

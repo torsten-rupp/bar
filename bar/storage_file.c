@@ -289,9 +289,47 @@ LOCAL Errors StorageFile_postProcess(const StorageInfo *storageInfo,
   return error;
 }
 
+/***********************************************************************\
+* Name   : StorageFile_getFileInfo
+* Purpose: get storage file info
+* Input  : fileInfo    - file info variable
+*          storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : fileInfo - file info
+* Return : ERROR_NONE or error code
+* Notes  : -
+\***********************************************************************/
+
+LOCAL Errors StorageFile_getFileInfo(FileInfo          *fileInfo,
+                                     const StorageInfo *storageInfo,
+                                     ConstString       archiveName
+                                    )
+{
+  assert(fileInfo != NULL);
+  assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_FILESYSTEM);
+  assert(archiveName != NULL);
+
+  UNUSED_VARIABLE(storageInfo);
+
+  return File_getInfo(fileInfo,archiveName);
+}
+
+/***********************************************************************\
+* Name   : StorageFile_exists
+* Purpose: check if exists
+* Input  : fileInfo    - file info variable
+*          storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff exists
+* Notes  : -
+\***********************************************************************/
+
 LOCAL bool StorageFile_exists(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_FILESYSTEM);
   assert(!String_isEmpty(archiveName));
 
   UNUSED_VARIABLE(storageInfo);
@@ -299,9 +337,20 @@ LOCAL bool StorageFile_exists(const StorageInfo *storageInfo, ConstString archiv
   return File_exists(archiveName);
 }
 
+/***********************************************************************\
+* Name   : StorageFile_isFile
+* Purpose: check if exists and is file
+* Input  : storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff exists and is file
+* Notes  : -
+\***********************************************************************/
+
 LOCAL bool StorageFile_isFile(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_FILESYSTEM);
   assert(!String_isEmpty(archiveName));
 
   UNUSED_VARIABLE(storageInfo);
@@ -309,9 +358,20 @@ LOCAL bool StorageFile_isFile(const StorageInfo *storageInfo, ConstString archiv
   return File_isFile(archiveName);
 }
 
+/***********************************************************************\
+* Name   : StorageFile_isDirectory
+* Purpose: check if exists and is directory
+* Input  : storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff exists and is directory
+* Notes  : -
+\***********************************************************************/
+
 LOCAL bool StorageFile_isDirectory(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_FILESYSTEM);
   assert(!String_isEmpty(archiveName));
 
   UNUSED_VARIABLE(storageInfo);
@@ -319,9 +379,21 @@ LOCAL bool StorageFile_isDirectory(const StorageInfo *storageInfo, ConstString a
   return File_isDirectory(archiveName);
 }
 
+/***********************************************************************\
+* Name   : StorageFile_isReadable
+* Purpose: check if file exists and is readable
+* Input  : fileInfo    - file info variable
+*          storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff file exists and is readable
+* Notes  : -
+\***********************************************************************/
+
 LOCAL bool StorageFile_isReadable(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_FILESYSTEM);
   assert(!String_isEmpty(archiveName));
 
   UNUSED_VARIABLE(storageInfo);
@@ -329,9 +401,21 @@ LOCAL bool StorageFile_isReadable(const StorageInfo *storageInfo, ConstString ar
   return File_isReadable(archiveName);
 }
 
+/***********************************************************************\
+* Name   : StorageFile_isWritable
+* Purpose: check if file exists and is writable
+* Input  : fileInfo    - file info variable
+*          storageInfo - storage info
+*          archiveName - archive name (can be NULL)
+* Output : -
+* Return : TRUE iff file exists and is writable
+* Notes  : -
+\***********************************************************************/
+
 LOCAL bool StorageFile_isWritable(const StorageInfo *storageInfo, ConstString archiveName)
 {
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_FILESYSTEM);
   assert(!String_isEmpty(archiveName));
 
   UNUSED_VARIABLE(storageInfo);
@@ -344,8 +428,8 @@ LOCAL Errors StorageFile_getTmpName(String archiveName, const StorageInfo *stora
   Errors error;
 
   assert(archiveName != NULL);
-  assert(!String_isEmpty(archiveName));
   assert(storageInfo != NULL);
+  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_FILESYSTEM);
 
   UNUSED_VARIABLE(storageInfo);
 
@@ -493,9 +577,9 @@ LOCAL void StorageFile_close(StorageHandle *storageHandle)
 LOCAL bool StorageFile_eof(StorageHandle *storageHandle)
 {
   assert(storageHandle != NULL);
-  assert(storageHandle->mode == STORAGE_MODE_READ);
   assert(storageHandle->storageInfo != NULL);
   assert(storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_FILESYSTEM);
+  assert(storageHandle->mode == STORAGE_MODE_READ);
 
   return File_eof(&storageHandle->fileSystem.fileHandle);
 }
@@ -507,9 +591,9 @@ LOCAL Errors StorageFile_read(StorageHandle *storageHandle,
                              )
 {
   assert(storageHandle != NULL);
-  assert(storageHandle->mode == STORAGE_MODE_READ);
   assert(storageHandle->storageInfo != NULL);
   assert(storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_FILESYSTEM);
+  assert(storageHandle->mode == STORAGE_MODE_READ);
   assert(buffer != NULL);
 
   return File_read(&storageHandle->fileSystem.fileHandle,buffer,bufferSize,readBytes);
@@ -609,32 +693,6 @@ LOCAL Errors StorageFile_delete(const StorageInfo *storageInfo,
   UNUSED_VARIABLE(storageInfo);
 
   return File_delete(fileName,FALSE);
-}
-
-/***********************************************************************\
-* Name   : StorageFile_getFileInfo
-* Purpose: get storage file info
-* Input  : fileInfo    - file info variable
-*          storageInfo - storage info
-*          archiveName - archive name (can be NULL)
-* Output : fileInfo - file info
-* Return : ERROR_NONE or error code
-* Notes  : -
-\***********************************************************************/
-
-LOCAL Errors StorageFile_getFileInfo(FileInfo          *fileInfo,
-                                     const StorageInfo *storageInfo,
-                                     ConstString       archiveName
-                                    )
-{
-  assert(fileInfo != NULL);
-  assert(storageInfo != NULL);
-  assert(storageInfo->storageSpecifier.type == STORAGE_TYPE_FILESYSTEM);
-  assert(archiveName != NULL);
-
-  UNUSED_VARIABLE(storageInfo);
-
-  return File_getInfo(fileInfo,archiveName);
 }
 
 /*---------------------------------------------------------------------*/
