@@ -186,11 +186,11 @@ typedef struct
   {
     ChunkId                id;
     char                   idChars[4];
-  };                                  // chunk id
-  uint64                   size;      // size of chunk (without chunk header) [bytes]
+  };                                        // chunk id
+  uint64                   size;            // size of chunk (without chunk header) [bytes]
 
   // additional data (not stored in file)
-  uint64                   offset;      // start of chunk in file (offset of header)
+  uint64                   offset;          // start of chunk in file (offset of header)
   const ChunkTransformInfo *transformInfo;
 } ChunkHeader;
 

@@ -266,7 +266,7 @@ LOCAL Errors initChunkBuffer(ChunkBuffer     *chunkBuffer,
           return error;
         }
         chunkBuffer->bytesRead += n;
-  //fprintf(stderr,"%s, %d: read raw:\n",__FILE__,__LINE__); debugDumpMemory(chunkBuffer->buffer,n,FALSE);
+//fprintf(stderr,"%s, %d: read raw:\n",__FILE__,__LINE__); debugDumpMemory(chunkBuffer->buffer,n,FALSE);
 
         // decrypt initial data
         if (cryptInfo != NULL)

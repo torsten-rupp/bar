@@ -10,6 +10,8 @@
 
 #include <stdlib.h>
 #include <stdio.h>
+#include <inttypes.h>
+#include <pthread.h>
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <time.h>
@@ -518,12 +520,13 @@ LOCAL size_t curlWebDAVReadDataCallback(void   *buffer,
   assert(   (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_WEBDAV)
          || (storageHandle->storageInfo->storageSpecifier.type == STORAGE_TYPE_WEBDAVS)
         );
-  assert(storageHandle->webdav.sendBuffer.data != NULL);
 
 //TODO: progress callback?
 
   size_t bytesSent;
-  if (storageHandle->webdav.sendBuffer.index < storageHandle->webdav.sendBuffer.length)
+  if (   (storageHandle->webdav.sendBuffer.data != NULL)
+      && (storageHandle->webdav.sendBuffer.index < storageHandle->webdav.sendBuffer.length)
+     )
   {
     bytesSent = MIN(n,(size_t)(storageHandle->webdav.sendBuffer.length-storageHandle->webdav.sendBuffer.index)/size)*size;
 
@@ -536,7 +539,8 @@ LOCAL size_t curlWebDAVReadDataCallback(void   *buffer,
   }
   else
   {
-    bytesSent = 0;
+    // no data available yet: pause transfer until next write (note: 0 would signal end of file to curl)
+    bytesSent = CURL_READFUNC_PAUSE;
   }
 //fprintf(stderr,"%s, %d: bytesSent=%d\n",__FILE__,__LINE__,bytesSent);
 
@@ -600,9 +604,9 @@ LOCAL size_t curlWebDAVWriteDataCallback(const void *buffer,
 #if 0
 static size_t totalReceived = 0;
 totalReceived+=bytesReceived;
-fprintf(stderr,"%s, %d: storageHandle->webdav.receiveBuffer.length=%d bytesReceived=%d %d\n",__FILE__,__LINE__,storageHandle->webdav.receiveBuffer.length,bytesReceived,totalReceived);
+fprintf(stderr,"%s, %d: thread=%lx sh=%p curl=%p offset=%"PRIu64" length=%lu bytesReceived=%zu %zu\n",__FILE__,__LINE__,(unsigned long)pthread_self(),storageHandle,storageHandle->webdav.curlHandle,(uint64_t)storageHandle->webdav.receiveBuffer.offset,(unsigned long)storageHandle->webdav.receiveBuffer.length,bytesReceived,totalReceived);
 #if 0
-fprintf(stderr,"%s:%d: storageHandle->webdav.receiveBuffer.length=%lld\n",__FILE__,__LINE__,storageHandle->webdav.receiveBuffer.length);
+fprintf(stderr,"%s:%d: length=%lld\n",__FILE__,__LINE__,storageHandle->webdav.receiveBuffer.length);
 debugDumpMemory(storageHandle->webdav.receiveBuffer.data,storageHandle->webdav.receiveBuffer.length,1);
 #endif
 #endif
@@ -1290,6 +1294,8 @@ LOCAL Errors getFileInfo(FileInfo *fileInfo, CURL *curlHandle, ConstString url, 
       curlCode = curl_easy_perform(curlHandle);
     }
     curl_easy_setopt(curlHandle,CURLOPT_HTTPHEADER,NULL);
+    curl_easy_setopt(curlHandle,CURLOPT_WRITEFUNCTION,curlNopDataCallback);
+    curl_easy_setopt(curlHandle,CURLOPT_WRITEDATA,NULL);
 
     long responseCode;
     if (curlCode == CURLE_OK)
@@ -1585,6 +1591,15 @@ LOCAL Errors initUpload(StorageHandle *storageHandle,
     }
     if (curlCode == CURLE_OK)
     {
+      // discard response body
+      curlCode = curl_easy_setopt(storageHandle->webdav.curlHandle,CURLOPT_WRITEFUNCTION,curlNopDataCallback);
+    }
+    if (curlCode == CURLE_OK)
+    {
+      curlCode = curl_easy_setopt(storageHandle->webdav.curlHandle,CURLOPT_WRITEDATA,NULL);
+    }
+    if (curlCode == CURLE_OK)
+    {
       curlCode = curl_easy_setopt(storageHandle->webdav.curlHandle,CURLOPT_INFILESIZE_LARGE,(curl_off_t)storageHandle->webdav.size);
     }
     if (curlCode != CURLE_OK)
@@ -1646,6 +1661,78 @@ LOCAL void doneDownloadUpload(StorageHandle *storageHandle)
     (void)curl_multi_remove_handle(storageHandle->webdav.curlMultiHandle,storageHandle->webdav.curlHandle);
   #else
     UNUSED_VARIABLE(storageHandle);
+  #endif
+}
+
+/***********************************************************************\
+* Name   : finishUpload
+* Purpose: wait until upload is complete and check HTTP response
+* Input  : storageHandle - storage handle
+* Output : -
+* Return : ERROR_NONE or error code
+* Notes  : -
+\***********************************************************************/
+
+LOCAL Errors finishUpload(StorageHandle *storageHandle)
+{
+  assert(storageHandle != NULL);
+  assert(storageHandle->storageInfo != NULL);
+  assert(storageHandle->webdav.curlHandle != NULL);
+  assert(storageHandle->webdav.curlMultiHandle != NULL);
+
+  #if   defined(HAVE_CURL)
+    Errors error = ERROR_NONE;
+
+    // check if all data was written (otherwise transfer is paused forever)
+    if (   (storageHandle->webdav.size >= 0)
+        && (storageHandle->webdav.index < (uint64)storageHandle->webdav.size)
+       )
+    {
+      return ERRORX_(NETWORK_SEND,0,"incomplete upload %"PRIu64" of %"PRIi64" bytes",storageHandle->webdav.index,storageHandle->webdav.size);
+    }
+
+    // continue transfer until server response is received
+    int runningHandles = 1;
+    while ((error == ERROR_NONE) && (runningHandles > 0))
+    {
+      error = waitCurlSocketWrite(storageHandle->webdav.curlMultiHandle);
+      if (error == ERROR_NONE)
+      {
+        CURLMcode curlmCode = curl_multi_perform(storageHandle->webdav.curlMultiHandle,&runningHandles);
+        if (curlmCode != CURLM_OK)
+        {
+          error = ERRORX_(NETWORK_SEND,0,"%s",curl_multi_strerror(curlmCode));
+        }
+      }
+    }
+
+    // check transfer result
+    if (error == ERROR_NONE)
+    {
+      const CURLMsg *curlMsg;
+      int           n;
+      while ((curlMsg = curl_multi_info_read(storageHandle->webdav.curlMultiHandle,&n)) != NULL)
+      {
+        if (   (curlMsg->easy_handle == storageHandle->webdav.curlHandle)
+            && (curlMsg->msg == CURLMSG_DONE)
+            && (curlMsg->data.result != CURLE_OK)
+           )
+        {
+          error = ERRORX_(NETWORK_SEND,0,"%s",curl_easy_strerror(curlMsg->data.result));
+          break;
+        }
+      }
+    }
+    if (error == ERROR_NONE)
+    {
+      error = getCurlHTTPResponseError(storageHandle->webdav.curlHandle,storageHandle->storageInfo->storageSpecifier.archiveName);
+    }
+
+    return error;
+  #else
+    UNUSED_VARIABLE(storageHandle);
+
+    return ERROR_FUNCTION_NOT_SUPPORTED;
   #endif
 }
 #endif /* HAVE_CURL */
@@ -2817,6 +2904,10 @@ LOCAL void StorageWebDAV_close(StorageHandle *storageHandle)
         );
 
   #ifdef HAVE_CURL
+    if (storageHandle->mode == STORAGE_MODE_WRITE)
+    {
+      (void)finishUpload(storageHandle);
+    }
     doneDownloadUpload(storageHandle);
 
     (void)curl_easy_cleanup(storageHandle->webdav.curlHandle);
@@ -2918,6 +3009,7 @@ LOCAL Errors StorageWebDAV_read(StorageHandle *storageHandle,
         uint64 startTimestamp = Misc_getTimestamp();
 
         // receive data
+        storageHandle->webdav.receiveBuffer.offset = storageHandle->webdav.index;
         storageHandle->webdav.receiveBuffer.length = 0L;
         int runningHandles = 1;
         while (   (storageHandle->webdav.receiveBuffer.length < length)
@@ -2925,7 +3017,7 @@ LOCAL Errors StorageWebDAV_read(StorageHandle *storageHandle,
               )
         {
           // wait for socket
-          waitCurlSocketRead(storageHandle->webdav.curlMultiHandle);
+          error = waitCurlSocketRead(storageHandle->webdav.curlMultiHandle);
           if (error != ERROR_NONE)
           {
             break;
@@ -2959,23 +3051,19 @@ LOCAL Errors StorageWebDAV_read(StorageHandle *storageHandle,
         }
         else if (storageHandle->webdav.receiveBuffer.length < length)
         {
-          const CURLMsg *curlMsg;
-          int           n,i;
-
           error = ERROR_NETWORK_RECEIVE;
-          curlMsg = curl_multi_info_read(storageHandle->webdav.curlMultiHandle,&n);
-          for (i = 0; i < n; i++)
+          const CURLMsg *curlMsg;
+          int           n;
+          while ((curlMsg = curl_multi_info_read(storageHandle->webdav.curlMultiHandle,&n)) != NULL)
           {
-            if ((curlMsg[i].easy_handle == storageHandle->webdav.curlHandle) && (curlMsg[i].msg == CURLMSG_DONE))
+            if ((curlMsg->easy_handle == storageHandle->webdav.curlHandle) && (curlMsg->msg == CURLMSG_DONE))
             {
-              error = ERRORX_(NETWORK_RECEIVE,0,"%s",curl_easy_strerror(curlMsg[i].data.result));
+              error = ERRORX_(NETWORK_RECEIVE,0,"%s",curl_easy_strerror(curlMsg->data.result));
               break;
             }
-            curlMsg++;
           }
           break;
         }
-        storageHandle->webdav.receiveBuffer.offset = storageHandle->webdav.index;
 
         // copy data from receive buffer
         ulong bytesAvail = MIN(length,storageHandle->webdav.receiveBuffer.length);
@@ -3067,6 +3155,7 @@ LOCAL Errors StorageWebDAV_write(StorageHandle *storageHandle,
       storageHandle->webdav.sendBuffer.data   = buffer;
       storageHandle->webdav.sendBuffer.index  = 0L;
       storageHandle->webdav.sendBuffer.length = length;
+      (void)curl_easy_pause(storageHandle->webdav.curlHandle,CURLPAUSE_CONT);
       int runningHandles = 1;
       while (   (storageHandle->webdav.sendBuffer.index < storageHandle->webdav.sendBuffer.length)
              && (runningHandles > 0)
@@ -3109,23 +3198,21 @@ LOCAL Errors StorageWebDAV_write(StorageHandle *storageHandle,
       else if (storageHandle->webdav.sendBuffer.index < storageHandle->webdav.sendBuffer.length)
       {
         const CURLMsg *curlMsg;
-        int           n,i;
-
-        curlMsg = curl_multi_info_read(storageHandle->webdav.curlMultiHandle,&n);
-        for (i = 0; i < n; i++)
+        int           n;
+        while ((curlMsg = curl_multi_info_read(storageHandle->webdav.curlMultiHandle,&n)) != NULL)
         {
-          if ((curlMsg[i].easy_handle == storageHandle->webdav.curlHandle) && (curlMsg[i].msg == CURLMSG_DONE))
+          if ((curlMsg->easy_handle == storageHandle->webdav.curlHandle) && (curlMsg->msg == CURLMSG_DONE))
           {
-            error = ERRORX_(NETWORK_RECEIVE,0,"%s",curl_easy_strerror(curlMsg[i].data.result));
+            error = ERRORX_(NETWORK_RECEIVE,0,"%s",curl_easy_strerror(curlMsg->data.result));
             break;
           }
-          curlMsg++;
         }
         break;
       }
 //fprintf(stderr,"%s, %d: sent %d\n",__FILE__,__LINE__,storageHandle->webdav.sendBuffer.length);
       buffer = (byte*)buffer+storageHandle->webdav.sendBuffer.length;
       writtenBytes += storageHandle->webdav.sendBuffer.length;
+      storageHandle->webdav.index += (uint64)storageHandle->webdav.sendBuffer.length;
 
       // get end time
       uint64 endTimestamp = Misc_getTimestamp();
@@ -3215,7 +3302,7 @@ LOCAL Errors StorageWebDAV_seek(StorageHandle *storageHandle,
     Errors error = ERROR_NONE;
 
     if (   (offset >= storageHandle->webdav.receiveBuffer.offset)
-        && (offset < storageHandle->webdav.receiveBuffer.offset+(uint64)storageHandle->webdav.receiveBuffer.length)
+        && (offset <= storageHandle->webdav.receiveBuffer.offset+(uint64)storageHandle->webdav.receiveBuffer.length)
        )
     {
       // seek inside receive buffer (backward/forward)
@@ -3227,10 +3314,6 @@ LOCAL Errors StorageWebDAV_seek(StorageHandle *storageHandle,
     {
       // seek
 
-      // reset receive buffer
-      storageHandle->webdav.receiveBuffer.offset = 0L;
-      storageHandle->webdav.receiveBuffer.length = 0L;
-
       // http seek
       CURLMcode curlmCode = CURLM_OK;
       CURLcode  curlCode  = CURLE_OK;
@@ -3238,11 +3321,11 @@ LOCAL Errors StorageWebDAV_seek(StorageHandle *storageHandle,
       {
         curlmCode = curl_multi_remove_handle(storageHandle->webdav.curlMultiHandle,storageHandle->webdav.curlHandle);
       }
-      if (curlCode == CURLE_OK)
+      if (curlmCode == CURLM_OK)
       {
         curlCode = curl_easy_setopt(storageHandle->webdav.curlHandle, CURLOPT_RESUME_FROM_LARGE, (curl_off_t)offset);
       }
-      if (curlmCode == CURLM_OK)
+      if (curlCode == CURLE_OK)
       {
         curlmCode = curl_multi_add_handle(storageHandle->webdav.curlMultiHandle,storageHandle->webdav.curlHandle);
       }
@@ -3256,17 +3339,22 @@ LOCAL Errors StorageWebDAV_seek(StorageHandle *storageHandle,
       }
       else
       {
-        error = getCurlHTTPResponseError(storageHandle->webdav.curlHandle,storageHandle->storageInfo->storageSpecifier.archiveName);
+        error = ERROR_NONE;
       }
 
-      storageHandle->webdav.index = offset;
+      storageHandle->webdav.receiveBuffer.offset = offset;
+      storageHandle->webdav.receiveBuffer.length = 0L;
+      storageHandle->webdav.index                = offset;
     }
     else
     {
       // seek out of range
 
+      // seek out of range: stop download (a later seek inside the file restarts it)
+      (void)curl_multi_remove_handle(storageHandle->webdav.curlMultiHandle,storageHandle->webdav.curlHandle);
+
       // reset receive buffer
-      storageHandle->webdav.receiveBuffer.offset = 0L;
+      storageHandle->webdav.receiveBuffer.offset = offset;
       storageHandle->webdav.receiveBuffer.length = 0L;
 
       storageHandle->webdav.index = offset;
