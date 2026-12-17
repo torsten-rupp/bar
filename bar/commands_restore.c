@@ -3722,6 +3722,11 @@ NULL, // masterIO
                              buffer,
                              BUFFER_SIZE
                             );
+        if (error != ERROR_NONE)
+        {
+          if (restoreInfo->failError == ERROR_NONE) restoreInfo->failError = error;
+          break;
+        }
       }
     }
     else

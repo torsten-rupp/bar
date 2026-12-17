@@ -2188,6 +2188,11 @@ NULL, // masterSocketHandle
                              buffer1,
                              BUFFER_SIZE
                             );
+        if (error != ERROR_NONE)
+        {
+          if (compareInfo->failError == ERROR_NONE) compareInfo->failError = error;
+          break;
+        }
       }
     }
     else

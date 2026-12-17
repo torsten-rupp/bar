@@ -2423,6 +2423,11 @@ LOCAL Errors convertArchive(ConvertInfo      *convertInfo,
                              buffer,
                              BUFFER_SIZE
                             );
+        if (error != ERROR_NONE)
+        {
+          if (convertInfo->failError == ERROR_NONE) convertInfo->failError = error;
+          break;
+        }
       }
     }
     else

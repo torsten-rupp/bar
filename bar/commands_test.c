@@ -1726,7 +1726,7 @@ LOCAL Errors testArchive(TestInfo         *testInfo,
             !isPrintInfo(1) ? "..." : ":\n"
            );
 
-  // start test threads/allocate uffer
+  // start test threads/allocate buffer
   uint testThreadCount = (globalOptions.maxThreads != 0) ? globalOptions.maxThreads : Thread_getNumberOfCores();
   byte *buffer;
   if (testThreadCount > 1)
@@ -1812,6 +1812,11 @@ LOCAL Errors testArchive(TestInfo         *testInfo,
                           buffer,
                           BUFFER_SIZE
                          );
+        if (error != ERROR_NONE)
+        {
+          if (testInfo->failError == ERROR_NONE) testInfo->failError = error;
+          break;
+        }
       }
     }
     else
