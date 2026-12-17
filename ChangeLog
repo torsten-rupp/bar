@@ -15,6 +15,8 @@
   * fix usage of regex+pcre
   * fix write CD/DVD/BD: special files
   * fix create delta compressed image/hardlink entries
+  * add workaround for possible race condition in libcdio with
+    multiple threads
   * add libisofs+libburn debug output on verbose >= 4
   * support build with libssh2 1.11.0
   * build dynamic linked binary packages

@@ -40,7 +40,7 @@
 #include "common/stringlists.h"
 #include "common/files.h"
 #include "common/network.h"
-#include "semaphore.h"
+#include "common/semaphores.h"
 #include "common/passwords.h"
 #include "common/misc.h"
 
@@ -96,6 +96,9 @@ typedef struct
 } ExecuteIOInfo;
 
 /***************************** Variables *******************************/
+#ifdef HAVE_ISO9660
+  LOCAL Semaphore iso9660Lock;  // lock for libcdio path functions (not thread-safe: use strtok())
+#endif /* HAVE_ISO9660 */
 
 /****************************** Macros *********************************/
 
@@ -287,6 +290,61 @@ LOCAL void libcdioLogCallback(cdio_log_level_t level, const char *message)
   UNUSED_VARIABLE(level);
 
   printInfo(5,"libcdio: %s\n",message);
+}
+#endif /* HAVE_ISO9660 */
+
+/***********************************************************************\
+* Name   : iso9660StatTranslate
+* Purpose: get ISO 9660 file status (thread-safe)
+* Input  : iso9660Handle - ISO 9660 handle
+*          pathName      - path name
+* Output : -
+* Return : ISO 9660 file status or NULL; free with iso9660_stat_free()
+* Notes  : libcdio split path names with strtok() which is not
+*          thread-safe
+\***********************************************************************/
+
+#ifdef HAVE_ISO9660
+LOCAL iso9660_stat_t *iso9660StatTranslate(iso9660_t *iso9660Handle, const char *pathName)
+{
+  assert(iso9660Handle != NULL);
+  assert(pathName != NULL);
+
+  iso9660_stat_t *iso9660Stat = NULL;
+  SEMAPHORE_LOCKED_DO(&iso9660Lock,SEMAPHORE_LOCK_TYPE_READ_WRITE,WAIT_FOREVER)
+  {
+    iso9660Stat = iso9660_ifs_stat_translate(iso9660Handle,pathName);
+  }
+
+  return iso9660Stat;
+}
+#endif /* HAVE_ISO9660 */
+
+/***********************************************************************\
+* Name   : iso9660ReadDirectory
+* Purpose: read ISO 9660 directory (thread-safe)
+* Input  : iso9660Handle - ISO 9660 handle
+*          pathName      - directory path name
+* Output : -
+* Return : list with ISO 9660 file status or NULL; free with
+*          iso9660_filelist_free()
+* Notes  : libcdio split path names with strtok() which is not
+*          thread-safe
+\***********************************************************************/
+
+#ifdef HAVE_ISO9660
+LOCAL CdioList_t *iso9660ReadDirectory(iso9660_t *iso9660Handle, const char *pathName)
+{
+  assert(iso9660Handle != NULL);
+  assert(pathName != NULL);
+
+  CdioList_t *cdioList = NULL;
+  SEMAPHORE_LOCKED_DO(&iso9660Lock,SEMAPHORE_LOCK_TYPE_READ_WRITE,WAIT_FOREVER)
+  {
+    cdioList = iso9660_ifs_readdir(iso9660Handle,pathName);
+  }
+
+  return cdioList;
 }
 #endif /* HAVE_ISO9660 */
 
@@ -651,6 +709,7 @@ LOCAL void executeIOOpticalGrowIsofsStderr(ConstString line,
 LOCAL Errors StorageOptical_initAll(void)
 {
   #ifdef HAVE_ISO9660
+    Semaphore_init(&iso9660Lock,SEMAPHORE_TYPE_BINARY);
     (void)cdio_log_set_handler(libcdioLogCallback);
   #endif
 
@@ -660,6 +719,7 @@ LOCAL Errors StorageOptical_initAll(void)
     {
       #ifdef HAVE_ISO9660
         (void)cdio_log_set_handler(NULL);
+        Semaphore_done(&iso9660Lock);
       #endif
       return ERRORX_(INIT,result,"%s",iso_error_to_msg(result));
     }
@@ -673,6 +733,7 @@ LOCAL Errors StorageOptical_initAll(void)
       #endif
       #ifdef HAVE_ISO9660
         (void)cdio_log_set_handler(NULL);
+        Semaphore_done(&iso9660Lock);
       #endif
       return ERROR_INIT;
     }
@@ -692,6 +753,7 @@ LOCAL void StorageOptical_doneAll(void)
 
   #ifdef HAVE_ISO9660
     (void)cdio_log_set_handler(NULL);
+    Semaphore_done(&iso9660Lock);
   #endif /* HAVE_ISO9660 */
 }
 
@@ -3613,12 +3675,12 @@ return ERROR_NONE;
           if (error == ERROR_NONE)
           {
             String baseName = File_getBaseName(String_new(),fileName,TRUE);
-            iso9660Stat = iso9660_ifs_stat_translate(iso9660Handle,
-                                                     String_cString(baseName)
-                                                    );
+            iso9660Stat = iso9660StatTranslate(iso9660Handle,
+                                               String_cString(baseName)
+                                              );
             if (iso9660Stat == NULL)
             {
-              error = ERRORX_(FILE_NOT_FOUND_,errno,"%s",String_cString(baseName));
+              error = ERRORX_(FILE_NOT_FOUND_,0,"%s",String_cString(baseName));
               File_close(&fileHandle);
               String_delete(baseName);
               break;
@@ -4207,7 +4269,7 @@ LOCAL Errors StorageOptical_getFileInfo(FileInfo          *fileInfo,
       iso9660_t *iso9660Handle = iso9660_open_ext(deviceName,ISO_EXTENSION_ALL);
       if (iso9660Handle != NULL)
       {
-        iso9660_stat_t *iso9660Stat = iso9660_ifs_stat_translate(iso9660Handle,String_cString(archiveName));
+        iso9660_stat_t *iso9660Stat = iso9660StatTranslate(iso9660Handle,String_cString(archiveName));
         if (iso9660Stat != NULL)
         {
           switch (iso9660Stat->type)
@@ -4277,7 +4339,7 @@ LOCAL bool StorageOptical_exists(const StorageInfo *storageInfo, ConstString arc
     {
 // TODO: use
 #if 0
-      iso9660_stat_t *iso9660Stat = iso9660_ifs_stat_translate(iso9660Handle,String_cString(archiveName));
+      iso9660_stat_t *iso9660Stat = iso9660StatTranslate(iso9660Handle,String_cString(archiveName));
       if (iso9660Stat != NULL)
       {
         existsFlag = TRUE;
@@ -4286,7 +4348,7 @@ LOCAL bool StorageOptical_exists(const StorageInfo *storageInfo, ConstString arc
 #else
       String pathName = File_getDirectoryName(String_new(),archiveName);
       String fileName = File_getBaseName(String_new(),archiveName,TRUE);
-      CdioList_t *cdioList = iso9660_ifs_readdir(iso9660Handle,String_cString(pathName));
+      CdioList_t *cdioList = iso9660ReadDirectory(iso9660Handle,String_cString(pathName));
       if (cdioList != NULL)
       {
         CdioListNode_t *cdioNextNode = _cdio_list_begin(cdioList);
@@ -4357,7 +4419,7 @@ LOCAL bool StorageOptical_isFile(const StorageInfo *storageInfo, ConstString arc
       iso9660_t *iso9660Handle = iso9660_open_ext(deviceName,ISO_EXTENSION_ALL);
       if (iso9660Handle != NULL)
       {
-        iso9660_stat_t *iso9660Stat = iso9660_ifs_stat_translate(iso9660Handle,String_cString(archiveName));
+        iso9660_stat_t *iso9660Stat = iso9660StatTranslate(iso9660Handle,String_cString(archiveName));
         if (iso9660Stat != NULL)
         {
           isFileFlag = iso9660Stat->type == _STAT_FILE;
@@ -4415,7 +4477,7 @@ LOCAL bool StorageOptical_isDirectory(const StorageInfo *storageInfo, ConstStrin
       iso9660_t *iso9660Handle = iso9660_open_ext(deviceName,ISO_EXTENSION_ALL);
       if (iso9660Handle != NULL)
       {
-        iso9660_stat_t *iso9660Stat = iso9660_ifs_stat_translate(iso9660Handle,String_cString(archiveName));
+        iso9660_stat_t *iso9660Stat = iso9660StatTranslate(iso9660Handle,String_cString(archiveName));
         if (iso9660Stat != NULL)
         {
           isDirectoryFlag = iso9660Stat->type == _STAT_DIR;
@@ -4476,7 +4538,7 @@ LOCAL bool StorageOptical_isReadable(const StorageInfo *storageInfo, ConstString
         return FALSE;
       }
 
-      iso9660_stat_t *iso9660Stat = iso9660_ifs_stat_translate(iso9660Handle,String_cString(archiveName));
+      iso9660_stat_t *iso9660Stat = iso9660StatTranslate(iso9660Handle,String_cString(archiveName));
       isReadable = (iso9660Stat != NULL);
       if (iso9660Stat != NULL)
       {
@@ -4669,14 +4731,15 @@ LOCAL Errors StorageOptical_open(StorageHandle *storageHandle,
     }
 
     // prepare file for reading
-    storageHandle->opticalDisk.read.iso9660Stat = iso9660_ifs_stat_translate(storageHandle->opticalDisk.read.iso9660Handle,
-                                                                             String_cString(archiveName)
-                                                                            );
+fprintf(stderr,"%s:%d %s: %s\n",__FILE__,__LINE__,__FUNCTION__,String_cString(archiveName));
+    storageHandle->opticalDisk.read.iso9660Stat = iso9660StatTranslate(storageHandle->opticalDisk.read.iso9660Handle,
+                                                                       String_cString(archiveName)
+                                                                      );
     if (storageHandle->opticalDisk.read.iso9660Stat == NULL)
     {
       iso9660_close(storageHandle->opticalDisk.read.iso9660Handle);
       free(storageHandle->opticalDisk.read.buffer.data);
-      return ERRORX_(FILE_NOT_FOUND_,errno,"%s",String_cString(archiveName));
+      return ERRORX_(FILE_NOT_FOUND_,0,"%s",String_cString(archiveName));
     }
 
     return ERROR_NONE;
@@ -5111,12 +5174,12 @@ LOCAL Errors StorageOptical_openDirectoryList(StorageDirectoryListHandle *storag
     AUTOFREE_ADD(&autoFreeList,&storageDirectoryListHandle->opticalDisk.iso9660Handle,{ iso9660_close(storageDirectoryListHandle->opticalDisk.iso9660Handle); });
 
     // open directory for reading
-    storageDirectoryListHandle->opticalDisk.cdioList = iso9660_ifs_readdir(storageDirectoryListHandle->opticalDisk.iso9660Handle,
-                                                                           String_cString(storageDirectoryListHandle->opticalDisk.pathName)
-                                                                          );
+    storageDirectoryListHandle->opticalDisk.cdioList = iso9660ReadDirectory(storageDirectoryListHandle->opticalDisk.iso9660Handle,
+                                                                            String_cString(storageDirectoryListHandle->opticalDisk.pathName)
+                                                                           );
     if (storageDirectoryListHandle->opticalDisk.cdioList == NULL)
     {
-      error = ERRORX_(FILE_NOT_FOUND_,errno,"%s",String_cString(storageDirectoryListHandle->opticalDisk.pathName));
+      error = ERRORX_(FILE_NOT_FOUND_,0,"%s",String_cString(storageDirectoryListHandle->opticalDisk.pathName));
       AutoFree_cleanup(&autoFreeList);
       return error;
     }
