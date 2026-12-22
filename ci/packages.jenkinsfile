@@ -85,6 +85,7 @@ def build()
           script
           {
             sh "make build_rpm"
+            sh "make build_rpm BUILD_LINK_DYNAMIC=1"
           }
         }
         if (params.TEST_PACKAGES)
@@ -97,7 +98,8 @@ def build()
               {
                 script
                 {
-                  sh "packages/install_test_rpm.sh *.rpm"
+                  sh "packages/install_test_rpm.sh `find . -maxdepth 1 -type f -regex '.*/backup-archiver-[0-9]+-x86_64\\.rpm' -o -regex '.*/backup-archiver-gui-[0-9]+-x86_64\\.rpm'`"
+                  sh "packages/install_test_rpm.sh `find . -maxdepth 1 -type f -regex '.*/backup-archiver-[0-9]+-dynamic-x86_64\\.rpm' -o -regex '.*/backup-archiver-gui-[0-9]+-x86_64\\.rpm'`"
                 }
               }
             }
@@ -107,7 +109,7 @@ def build()
               {
                 script
                 {
-                  sh "packages/install_test_rpm.sh *.rpm"
+                  sh "packages/install_test_rpm.sh `find . -maxdepth 1 -type f -regex '.*/backup-archiver-[0-9]+-x86_64\\.rpm' -o -regex '.*/backup-archiver-gui-[0-9]+-x86_64\\.rpm'`"
                 }
               }
             }
@@ -117,11 +119,10 @@ def build()
               {
                 script
                 {
-                  sh "packages/install_test_rpm.sh *.rpm"
+                  sh "packages/install_test_rpm.sh `find . -maxdepth 1 -type f -regex '.*/backup-archiver-[0-9]+-x86_64\\.rpm' -o -regex '.*/backup-archiver-gui-[0-9]+-x86_64\\.rpm'`"
                 }
               }
             }
-//TODO: call            sh "make install_test_rpm"
           }
         }
       }
@@ -136,6 +137,7 @@ def build()
           script
           {
             sh "make build_deb BUILD_TOOLS=1 BUILD_GUI=1"
+            sh "make build_deb BUILD_TOOLS=1 BUILD_GUI=1 BUILD_LINK_DYNAMIC=1"
           }
         }
 
@@ -149,7 +151,8 @@ def build()
               {
                 script
                 {
-                  sh "packages/install_test_deb.sh *.deb"
+                  sh "packages/install_test_deb.sh `find . -maxdepth 1 -type f -regex '.*/backup-archiver-[0-9]+-x86_64\\.deb' -o -regex '.*/backup-archiver-gui-[0-9]+-x86_64\\.deb'`"
+                  sh "packages/install_test_deb.sh `find . -maxdepth 1 -type f -regex '.*/backup-archiver-[0-9]+-dynamic-x86_64\\.deb' -o -regex '.*/backup-archiver-gui-[0-9]+-x86_64\\.deb'`"
                 }
               }
             }
@@ -159,11 +162,10 @@ def build()
               {
                 script
                 {
-                  sh "packages/install_test_deb.sh *.deb"
+                  sh "packages/install_test_deb.sh `find . -maxdepth 1 -type f -regex '.*/backup-archiver-[0-9]+-x86_64\\.deb' -o -regex '.*/backup-archiver-gui-[0-9]+-x86_64\\.deb'`"
                 }
               }
             }
-//TODO: call            sh "make install_test_deb"
           }
         }
       }
@@ -186,12 +188,10 @@ def build()
           stage("Test Win32 packages")
           {
             docker.image("ubuntu:22.04").inside('-u root --privileged')
-//            docker.image("bar-mingw32").inside('-u root --privileged -v /tmp:/tmpX')
             {
               script
               {
                 sh "packages/install_test_win32.sh *.exe"
-//                sh "bash -x packages/install_test_win32.sh /tmpX/backup-archiver-23-setup.exe"
               }
             }
           }

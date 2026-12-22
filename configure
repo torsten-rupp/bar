@@ -24657,6 +24657,8 @@ printf "%s\n" "fail (automake)" >&6; }
             --host=$host \
             --build=$build \
             --prefix=$cwd/extern \
+            --disable-shared \
+            --enable-static \
           ) 1>$tmpFile 2>&1
           ;;
         windows*|mingw*)
@@ -24664,6 +24666,8 @@ printf "%s\n" "fail (automake)" >&6; }
             --host=$host \
             --build=$build \
             --prefix=$cwd/extern \
+            --disable-shared \
+            --enable-static \
           ) 1>$tmpFile 2>&1
           ;;
       esac
@@ -25072,6 +25076,8 @@ printf "%s\n" "fail (autogen)" >&6; }
             --build=$build \
             --prefix=$cwd/extern \
             --disable-all-programs --enable-libuuid --enable-libblkid \
+            --disable-shared \
+            --enable-static \
           ) 1>$tmpFile 2>&1
           ;;
         windows*|mingw*)
@@ -25608,6 +25614,8 @@ printf "%s\n" "fail (patch)" >&6; }
             --host=$host \
             --build=$build \
             --prefix=$cwd/extern \
+            --disable-shared \
+            --enable-static \
           ) 1>$tmpFile 2>&1
           ;;
         windows*|mingw*)
@@ -25615,6 +25623,8 @@ printf "%s\n" "fail (patch)" >&6; }
             --host=$host \
             --build=$build \
             --prefix=$cwd/extern \
+            --disable-shared \
+            --enable-static \
           ) 1>$tmpFile 2>&1
           ;;
       esac
@@ -26300,6 +26310,8 @@ printf "%s\n" "fail (automake)" >&6; }
             --host=$host \
             --build=$build \
             --prefix=$cwd/extern \
+            --disable-shared \
+            --enable-static \
           ) 1>$tmpFile 2>&1
           ;;
         windows*|mingw*)
@@ -26307,6 +26319,8 @@ printf "%s\n" "fail (automake)" >&6; }
             --host=$host \
             --build=$build \
             --prefix=$cwd/extern \
+            --disable-shared \
+            --enable-static \
           ) 1>$tmpFile 2>&1
           ;;
       esac
@@ -26337,7 +26351,7 @@ printf "%s\n" "fail (make)" >&6; }
       fi
     fi
     if test $result -eq 1; then
-      (cd libburn; make install PREFIX=$cwd/extern) 1>$tmpFile 2>&1
+      (cd libburn; make install PREFIX=$cwd/extern; rm -f $cwd/extern/lib/libburn.so*) 1>$tmpFile 2>&1
       if test $? -ne 0; then
         { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: fail (install)" >&5
 printf "%s\n" "fail (install)" >&6; }

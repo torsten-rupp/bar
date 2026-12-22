@@ -4872,6 +4872,8 @@ if test $ENABLE_ISOFS = "yes"; then
             --host=$host \
             --build=$build \
             --prefix=$cwd/extern \
+            --disable-shared \
+            --enable-static \
           ) 1>$tmpFile 2>&1
           ;;
         windows*|mingw*)
@@ -4879,6 +4881,8 @@ if test $ENABLE_ISOFS = "yes"; then
             --host=$host \
             --build=$build \
             --prefix=$cwd/extern \
+            --disable-shared \
+            --enable-static \
           ) 1>$tmpFile 2>&1
           ;;
       esac
@@ -4980,6 +4984,8 @@ if test $ENABLE_XFS = "yes"; then
             --build=$build \
             --prefix=$cwd/extern \
             --disable-all-programs --enable-libuuid --enable-libblkid \
+            --disable-shared \
+            --enable-static \
           ) 1>$tmpFile 2>&1
           ;;
         windows*|mingw*)
@@ -5070,6 +5076,8 @@ if test $ENABLE_XFS = "yes"; then
             --host=$host \
             --build=$build \
             --prefix=$cwd/extern \
+            --disable-shared \
+            --enable-static \
           ) 1>$tmpFile 2>&1
           ;;
         windows*|mingw*)
@@ -5077,6 +5085,8 @@ if test $ENABLE_XFS = "yes"; then
             --host=$host \
             --build=$build \
             --prefix=$cwd/extern \
+            --disable-shared \
+            --enable-static \
           ) 1>$tmpFile 2>&1
           ;;
       esac
@@ -5286,6 +5296,8 @@ if test $ENABLE_BURN = "yes"; then
             --host=$host \
             --build=$build \
             --prefix=$cwd/extern \
+            --disable-shared \
+            --enable-static \
           ) 1>$tmpFile 2>&1
           ;;
         windows*|mingw*)
@@ -5293,6 +5305,8 @@ if test $ENABLE_BURN = "yes"; then
             --host=$host \
             --build=$build \
             --prefix=$cwd/extern \
+            --disable-shared \
+            --enable-static \
           ) 1>$tmpFile 2>&1
           ;;
       esac
@@ -5313,7 +5327,7 @@ if test $ENABLE_BURN = "yes"; then
       fi
     fi
     if test $result -eq 1; then
-      (cd libburn; make install PREFIX=$cwd/extern) 1>$tmpFile 2>&1
+      (cd libburn; make install PREFIX=$cwd/extern; rm -f $cwd/extern/lib/libburn.so*) 1>$tmpFile 2>&1
       if test $? -ne 0; then
         AC_MSG_RESULT([fail (install)])
         AC_MSG_OUTPUT_LOG($tmpFile)

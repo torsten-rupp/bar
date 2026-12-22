@@ -66,6 +66,10 @@ if type yum 1>/dev/null 2>/dev/null; then
   yum -y upgrade 1>/dev/null 2>/dev/null
   yum -y install \
     procps \
+    \
+    lzo \
+    mariadb \
+    libpq \
     1>/dev/null 2>/dev/null
 fi
 if type zypper 1>/dev/null 2>/dev/null; then
