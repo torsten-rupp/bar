@@ -2538,6 +2538,13 @@ LOCAL Errors writeISOSource(StorageInfo            *storageInfo,
             if      (Storage_isAborted(storageInfo) || (burn_is_aborting(0) < 0))
             {
               burn_drive_cancel(burnDriveInfo->drive);
+              while (burn_drive_get_status(burnDriveInfo->drive,&burnProgress) != BURN_DRIVE_IDLE)
+              {
+                libisofsPollMessages();
+                libburnPollMessages();
+
+                Misc_mdelay(250);
+              }
               error = ERROR_ABORTED;
             }
             else if (burn_drive_wrote_well(burnDriveInfo->drive) != 1)
