@@ -4292,12 +4292,12 @@ LOCAL Errors StorageOptical_getFileInfo(FileInfo          *fileInfo,
       }
       else
       {
-        error = ERRORX_(OPEN_DEVICE,errno,"%s",File_existsCString(deviceName));
+        error = ERRORX_(OPEN_DEVICE,errno,"%s",deviceName);
       }
     }
     else
     {
-      error = ERRORX_(DEVICE_NOT_FOUND,0,"%s",File_existsCString(deviceName));
+      error = ERRORX_(DEVICE_NOT_FOUND,0,"%s",deviceName);
     }
 
     return error;
@@ -4731,7 +4731,6 @@ LOCAL Errors StorageOptical_open(StorageHandle *storageHandle,
     }
 
     // prepare file for reading
-fprintf(stderr,"%s:%d %s: %s\n",__FILE__,__LINE__,__FUNCTION__,String_cString(archiveName));
     storageHandle->opticalDisk.read.iso9660Stat = iso9660StatTranslate(storageHandle->opticalDisk.read.iso9660Handle,
                                                                        String_cString(archiveName)
                                                                       );
